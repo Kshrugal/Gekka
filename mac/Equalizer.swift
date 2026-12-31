@@ -11,9 +11,9 @@ struct Equalization:Decodable {
 }
 
 @available(macOS 14.2,*)
-func hostProcess()->AudioObjectID {
+func audioProcess(_ processID:pid_t)->AudioObjectID {
     var addr=property(AudioObjectID(kAudioObjectSystemObject),kAudioHardwarePropertyTranslatePIDToProcessObject)
-    var pid=getpid(),result:AudioObjectID=0,size:UInt32=4
+    var pid=processID,result:AudioObjectID=0,size:UInt32=4
     guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject),&addr,4,&pid,&size,&result)==noErr else{return 0}
     return result
 }
@@ -56,7 +56,7 @@ extension Host {
     func resumeScope(){
         guard plan==nil else{return}
         spectrum.stop()
-        if !monitorUID.isEmpty && !spectrum.start(monitorUID,web:web){
+        if !monitorUID.isEmpty && !spectrum.start(monitorUID,web:web,exclusivePID:monitorPID){
             spectrum.stop()
             web.evaluateJavaScript("scopeError()")
         }

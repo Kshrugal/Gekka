@@ -60,6 +60,11 @@ func outputIDs() -> [AudioObjectID] {
     guard AudioObjectGetPropertyData(system,&address,0,nil,&size,&ids) == noErr else { return [] }
     return ids
 }
+func playerName(_ pid:pid_t)->String {
+    if let title=NSRunningApplication(processIdentifier:pid)?.localizedName {return title}
+    var bytes=[CChar](repeating:0,count:256)
+    return proc_name(pid,&bytes,UInt32(bytes.count))>0 ? String(cString:bytes) : "Exclusive"
+}
 func devices() -> [[String:Any]] {
     let system = AudioObjectID(kAudioObjectSystemObject)
     var players=[AudioObjectID:Set<String>]()
@@ -77,12 +82,13 @@ func devices() -> [[String:Any]] {
         let uid = label(id,kAudioDevicePropertyDeviceUID)
         guard !uid.isEmpty,!uid.hasPrefix("local.gekka.tap.") else {return nil}
         let hog=read(id,kAudioDevicePropertyHogMode,Int32(-1))
-        let owner=hog>0 ? NSRunningApplication(processIdentifier:hog)?.localizedName ?? "Exclusive" : ""
+        let owner=hog>0 ? playerName(hog) : ""
         var result:[String:Any]=["playing":playing.contains(id),"players":(players[id] ?? []).sorted(),"owner":owner,"id":uid,"name":label(id,kAudioObjectPropertyName),
                 "volume":volume(id),"maker":label(id,kAudioObjectPropertyManufacturer),
                 "transport":transports[transport] ?? "",
                 "rate":rate,"channels":format.mChannelsPerFrame,
                 "bits":format.mBitsPerChannel,"active":id == current]
+        if #available(macOS 14.2,*), hog>0, hog != getpid() {result["exclusivePID"]=hog}
         result.merge(routeInfo(id,uid,transport,bytes)){a,_ in a}
         return result
     }
@@ -110,6 +116,7 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
     var web:WKWebView!
     let spectrum=Spectrum()
     var monitorUID=""
+    var monitorPID:pid_t=0
     var plan:Equalization?
     var tray:NSStatusItem?
     func applicationWillTerminate(_ notification:Notification){spectrum.stop()}
@@ -184,7 +191,17 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
             changeRate(request)
             return
         }
+        if s.hasPrefix("processScope:"){
+            let parts=s.dropFirst("processScope:".count).split(separator:":",maxSplits:1)
+            guard parts.count==2,let pid=pid_t(parts[0]),pid>0,pid != getpid(),plan==nil else{return}
+            monitorPID=pid
+            monitorUID=String(parts[1])
+            spectrum.show=true
+            resumeScope()
+            return
+        }
         if s.hasPrefix("scope:"){
+            monitorPID=0
             monitorUID=String(s.dropFirst(6))
             spectrum.show=(!monitorUID.isEmpty)
             resumeScope()

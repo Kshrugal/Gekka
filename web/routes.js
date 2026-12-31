@@ -24,7 +24,7 @@ function routeDetails(d,refresh=false){
  const rates=d.rates||[]
  const values=[
    ['Output',name(d)],['System name',d.name],['Manufacturer',d.maker],
-   ['Playback',playback(d)],['Mixer',format(d)],['Hardware stream',physical(d)],
+   ['Playback',playback(d)],['Analyzer',d.exclusivePID?'Read-only player tap':''],['Mixer',format(d)],['Hardware stream',physical(d)],
    ['DAC input',d===active()&&hardware?signalText(hardware[5]):''],
    ['Controls',[d.volume>=0?'System volume':'',adapter(d)?.label?'USB adapter':'',d.rateWritable&&rates.length>1?'Sample rate':''].filter(Boolean).join(' · ')||'Monitor only'],
    ['Rates (kHz)',rates.map(v=>v/1000).join('  /  ')]

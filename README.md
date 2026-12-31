@@ -6,7 +6,7 @@ A desktop audio controller for macOS and Windows. See what’s playing, inspect 
 
 ## Equalizer
 
-Load an AutoEq profile, adjust the curve and choose **Auto recall** to use it when playback starts on this setup. Use shared playback for system EQ. Exclusive mode can bypass it.
+Load an AutoEq profile, adjust the curve and choose **Auto recall** to use it when playback starts on this setup. Use shared playback for system EQ. On macOS, the spectrum and meters can also follow TIDAL in Exclusive Mode with EQ bypassed.
 
 ![Parametric EQ with the AFUL Performer 7 profile loaded](Equalizer.png)
 

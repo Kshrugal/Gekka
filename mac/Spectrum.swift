@@ -58,12 +58,25 @@ final class Spectrum {
         if device != 0 { AudioHardwareDestroyAggregateDevice(device); device=0 }
         if #available(macOS 14.2,*), tap != 0 { AudioHardwareDestroyProcessTap(tap); tap=0 }
     }
-    func start(_ uid:String, web:WKWebView,eq:Equalization?=nil,probe:Bool=false)->Bool {
+    func start(_ uid:String, web:WKWebView,eq:Equalization?=nil,probe:Bool=false,exclusivePID:pid_t=0)->Bool {
         stop()
         guard #available(macOS 14.2,*) else{return false}
-        let own=hostProcess()
-        guard eq==nil || own != 0 else{return false}
-        let desc=CATapDescription(excludingProcesses:own==0 ? []:[own],deviceUID:uid,stream:0)
+        guard let endpoint=outputIDs().first(where:{label($0,kAudioDevicePropertyDeviceUID)==uid}) else{return false}
+        let owner=read(endpoint,kAudioDevicePropertyHogMode,Int32(-1))
+        let desc:CATapDescription
+        if exclusivePID>0 {
+            // Only observe this owner's stream. Never add the DAC as an output or
+            // fall back to a global tap when ownership changes.
+            guard owner==exclusivePID,eq==nil,!probe else{return false}
+            let process=audioProcess(owner)
+            guard process != 0,read(process,kAudioProcessPropertyPID,Int32(-1))==owner else{return false}
+            desc=CATapDescription(processes:[process],deviceUID:uid,stream:0)
+        } else {
+            guard owner<=0 else{return false}
+            let own=audioProcess(getpid())
+            guard eq==nil || own != 0 else{return false}
+            desc=CATapDescription(excludingProcesses:own==0 ? []:[own],deviceUID:uid,stream:0)
+        }
         desc.isPrivate=true
         desc.muteBehavior = eq==nil ? .unmuted : .mutedWhenTapped
         guard AudioHardwareCreateProcessTap(desc,&tap)==noErr else{return false}
@@ -97,6 +110,7 @@ final class Spectrum {
             } else {samples.push(input)}
         })==noErr,
               AudioDeviceStart(device,proc)==noErr else{return false}
+        var verify=exclusivePID>0 && CommandLine.arguments.contains("--check-analyzer")
         var busy=false,last=ProcessInfo.processInfo.systemUptime
         let start=last
         timer=Timer.scheduledTimer(withTimeInterval:1/30,repeats:true){ [weak self,weak web] _ in
@@ -115,7 +129,15 @@ final class Spectrum {
             }
             guard !busy,self.show else{return}
             busy=true
-            web.evaluateJavaScript("audioFrame(\(fmt.mSampleRate),'\(data.base64EncodedString())')"){_,_ in busy=false}
+            web.evaluateJavaScript("audioFrame(\(fmt.mSampleRate),'\(data.base64EncodedString())')"){_,_ in
+                busy=false
+                if verify && now-start>1 && data.contains(where:{$0 != 0}) {
+                    verify=false
+                    web.evaluateJavaScript("[page,scope.dataset.state,reading?.rate||0,historyFrames.length,levels.some(x=>x>0),engine]"){value,_ in
+                        NSLog("Analyzer check %@",String(describing:value))
+                    }
+                }
+            }
         }
         return true
     }

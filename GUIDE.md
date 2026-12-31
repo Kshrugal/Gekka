@@ -34,11 +34,17 @@ On Mac, a private Core Audio tap excludes Gekka and feeds the default stereo dev
 
 On Windows x64, install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) on the intended playback endpoint in its default folder and complete the driver's setup. Gekka needs write access to the APO config folder. The first Enable EQ can prepare Gekka.txt and offer to back up config.txt before appending an Include directive. Other effects still run. Avoid stacking duplicate EQ. APO FILE SENT means the file was written. It does not verify the driver is active. To unlink, bypass first and remove the Gekka.txt Include line in Configuration Editor. After an abnormal exit, check the file as APO can continue processing.
 
-TIDAL Exclusive Mode and direct hardware playback bypass shared-mode processing. Use shared playback for the analyzer and EQ. DAC hardware controls use their own USB connection. The software equalizer never writes EQ to the DAC.
+TIDAL Exclusive Mode and direct hardware playback bypass shared-mode processing. Use shared playback for EQ. On macOS 14.2 and later, Live and Monitor can also analyze an exclusive player when Core Audio provides samples. DAC hardware controls use their own USB connection. The software equalizer never writes EQ to the DAC.
 
 ## Playback spectrum
 
 Live and Monitor automatically follow playback activity. Toggle Auto in the display or Automatic analyzer in Settings to opt out. On macOS, an application holding an output stream open can keep monitoring active during silence. Windows checks the endpoint peak meter. With EQ disabled, switching away from Live and Monitor or hiding the window releases analyzer capture. EQ processing stays active separately while enabled. Gekka uses no microphone and saves no audio.
+
+### Exclusive playback on Mac
+
+Leave TIDAL in Exclusive Mode and open Live or Monitor with automatic analysis enabled. Gekka checks which process owns the selected device and opens a private, unmuted tap for that process and output stream only. The analyzer has no playback output. It reconnects when the owner or reported format changes. EQ remains bypassed.
+
+Look for **Player tap** below the meters in Monitor. Its rate describes the analyzer input. **DAC input** shows the separate USB readback where available. A live spectrum confirms that samples are arriving. It cannot prove bit-perfect playback. If a player provides no samples, check system audio recording permission or try shared playback.
 
 The 64 columns show a logarithmic spectrum from 32 Hz to about 16 kHz. Orange pixels mark falling peaks. The analyzer uses the first stereo pair (or mono), a Hann window and a 4096-point FFT. At high sample rates, several bass columns can share one frequency bin. The display is relative to digital level, not calibrated sound pressure.
 
@@ -88,7 +94,7 @@ Verified on macOS with a TANCHJIM-LUNA AT firmware 7 (2fc6:f0f0). Each change wa
 | Amplifier | Class AB | Class H | Class AB |
 | Gain | High | Low | High |
 
-With TIDAL Exclusive Mode enabled and speakers marked as default, Gekka selected the exclusive DAC, read PCM 96 kHz and reflected a physical volume change from 51 to 49. Exclusive playback testing was read-only. Other firmware, other models and Windows remain unverified.
+With TIDAL Exclusive Mode enabled and speakers marked as default, Gekka selected the exclusive DAC, read PCM 96 kHz and reflected a physical volume change from 51 to 49. A separate read-only TIDALPlayer test on macOS verified live spectrum data and history updates at 44.1 kHz with the Luna AT still held exclusively and EQ off. Other firmware, other models and Windows remain unverified.
 
 ## Build
 

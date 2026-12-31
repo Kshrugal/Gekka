@@ -157,15 +157,16 @@ function stopScope(){
 function scopeError(){
  listening=''
  clearScope('UNAVAILABLE')
- notify('Check system audio access or try shared playback.')
+ notify(active()?.owner?'Player tap unavailable. Check system audio access or use shared playback.':'Check system audio access or try shared playback.')
 }
 function mountScope(d){
- const key=d?JSON.stringify([d.id,d.rate,d.owner]):''
+ const key=d?JSON.stringify([d.id,d.rate,d.owner,d.exclusivePID,d.physicalBits]):''
  if(key!==route){stopScope();route=key;resetMeters()}
  powerKey.disabled=!d
  document.querySelector('#spectrum')?.append(scope)
  updateView()
- const ready=d&&db.analyze&&!document.hidden&&d.playing&&!d.owner
+ const processTap=d?.owner&&Number.isInteger(d.exclusivePID)&&d.exclusivePID>0
+ const ready=d&&db.analyze&&!document.hidden&&d.playing&&(!d.owner||processTap)
  if(!ready){
    if(listening)stopScope()
    scopeState(!db.analyze?'OFF':d?.owner?'EXCLUSIVE':'IDLE')
@@ -174,7 +175,7 @@ function mountScope(d){
    listening=d.id
    scopeState('WAITING')
    timeout=setTimeout(()=>clearScope('NO SIGNAL'),1800)
-   send('scope:'+listening)
+   send(processTap?'processScope:'+d.exclusivePID+':'+listening:'scope:'+listening)
  }
 }
 powerKey.onclick=()=>{

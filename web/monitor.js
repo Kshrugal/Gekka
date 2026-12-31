@@ -41,7 +41,7 @@ function monitorPanel(d){
 }
 function refreshMonitor(){
  const d=active()
- const state=d?[name(d),playback(d),d.transport,d.owner?d.owner+' · exclusive':d.active?'Default output':'Selected output',d.rate?d.rate/1000+' kHz':'',hardware?signalText(hardware[5]):failure].filter(Boolean).join('  /  '):'No output'
+ const state=d?[name(d),playback(d),d.transport,d.owner?'':d.active?'Default output':'Selected output',d.rate?d.rate/1000+' kHz':'',hardware?signalText(hardware[5]):failure].filter(Boolean).join('  /  '):'No output'
  if(scanned&&state!==previousRoute){
    events.unshift([new Date().toLocaleTimeString(),state])
    events.length=Math.min(40,events.length);previousRoute=state
@@ -55,7 +55,7 @@ function paintMeters(){
  if(!meters)return
  const peak=reading?Math.max(...reading.peak):0
  const rms=reading?Math.hypot(...reading.rms)/Math.SQRT2:0
- $('#captureFormat').textContent='Capture · '+(reading?khz(reading.rate):'—')
+ $('#captureFormat').textContent=(active()?.exclusivePID?'Player tap · ':'Capture · ')+(reading?khz(reading.rate):'—')
  $('#crest').textContent='Peak / RMS · '+(rms?dbfs(peak/rms)+' dB':'—')
  $('#margin').textContent='Peak headroom · '+(peak?(-Number(dbfs(peak))).toFixed(1)+' dB':'—')
  $('#margin').classList.toggle('nearFull',peak>.99)

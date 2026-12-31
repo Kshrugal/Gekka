@@ -67,6 +67,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.waitForFunction(()=>document.querySelector('.analyzer small').textContent==='NO SIGNAL')
  assert(await p.evaluate(()=>levels.every(x=>x===0)))
  await click('Monitor')
+ await p.evaluate(()=>{
+   window.sharedOutputs=outputs
+   const base=send
+   window.tapCommands=[]
+   window.send=s=>{if(s.startsWith('processScope:')||s.startsWith('scope:'))tapCommands.push(s);base(s)}
+   receive([{...active(),active:false,owner:'TIDALPlayer',exclusivePID:42}, {...outputs[1],active:true}])
+ })
+ assert.deepEqual(await p.evaluate(()=>tapCommands),['scope:','processScope:42:at'])
+ assert.equal(await p.evaluate(()=>engine),'off')
  await p.evaluate(()=>{lastMeter=0;testFrame(500)})
  assert.equal(await p.evaluate(()=>reading.correlation),-1)
  await p.evaluate(()=>{
@@ -96,6 +105,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.equal(await p.evaluate(()=>maximum[0]),0)
  await click('Clear history')
  assert.equal(await p.evaluate(()=>historyFrames.length),0)
+ await p.evaluate(()=>receive([{...active(),exclusivePID:43,rate:44100}]))
+ assert.equal(await p.evaluate(()=>tapCommands.at(-1)),'processScope:43:at')
+ await p.evaluate(()=>receive([{...active(),exclusivePID:0}]))
+ assert.equal(await p.evaluate(()=>listening),'')
+ await p.evaluate(()=>receive(sharedOutputs))
+ assert.equal(await p.evaluate(()=>tapCommands.at(-1)),'scope:at')
  await click('Live')
  await click('Auto')
  assert.equal(await p.evaluate(()=>listening),'')
