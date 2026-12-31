@@ -1,0 +1,17 @@
+.build/
+*.app/
+*.zip
+windows/bin/
+windows/obj/
+dist/
+.DS_Store
+node_modules/
+.env*
+*.pdb
+*.obj
+*.o
+*.dll
+*.exe
+*.lib
+*.exp
+/Signal.webp

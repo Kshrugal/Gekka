@@ -1,0 +1,106 @@
+# Gekka guide
+
+Open Live and drag the dial vertically, use the arrow keys with the dial focused, or tap − and +. USB hardware controls affect the DAC immediately. Other devices use system volume if available. Selecting an output in Gekka leaves the OS default unchanged.
+
+## System equalizer
+
+Choose the default stereo output in the OS. Use shared playback in your music app. Start at a low level, particularly when bypassing a preset with a negative preamp. Selecting a DAC in Gekka alone does not change playback routing.
+
+1. Open Equalizer (5) → AutoEq. Search for your model and check the measurement source. AFUL Acoustics Performer 5+2 from Super Review and AFUL Performer 7 from ToneDeafMonk cover the same IEM. They are separate measurements. Loading replaces the current bank's draft.
+2. Press Enable EQ while music plays. The Mac app first checks for a readable signal for up to 15 seconds. Grant System Audio Recording if requested. If it times out, start playback and retry. EQ starts bypassed on launch. A route, sample rate or exclusive access change disarms it.
+3. Drag numbered points to adjust frequency and gain. Double-click the chart to add a point. In the table, the numbered key bypasses an individual filter. Select Peak, Low shelf or High shelf, then set frequency, gain and Q. Auto trim estimates preamp compensation from the combined frequency response. It cannot guarantee transient peaks will stay below full scale.
+4. Apply sends the current bank. Live edits optionally updates processing during edits. Changing banks and loading presets require Apply. EQ A and B are separate drafts per device. Presets saves named copies. Save setup can attach a snapshot of the draft, recalled from Load setup EQ. Import / export supports text in Equalizer APO parametric format with PK, LSC or HSC and Q.
+5. Compare headphones overlays AutoEq smoothed measurements aligned at 1 kHz. The gray trace is the reference model's target. Comparisons across measurement rigs are approximate. The local catalog lists 6,033 recommended results. Six are available offline. Other selections request the model's filters and CSV from the AutoEq repository. Search runs locally. No playback samples are uploaded.
+
+On Mac, a private Core Audio tap excludes Gekka and feeds the default stereo device through the filter engine. Gekka must remain running. Bypass before quitting if you want to check the level without EQ. With a negative preamp, unprocessed playback may be louder. Use the menu bar or Windows tray to open the editor, toggle EQ, step volume, or view Monitor.
+
+On Windows x64, install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) on the intended playback endpoint in its default folder and complete the driver's setup. Gekka needs write access to the APO config folder. The first Enable EQ can prepare Gekka.txt and offer to back up config.txt before appending an Include directive. Other effects still run. Avoid stacking duplicate EQ. APO FILE SENT means the file was written. It does not verify the driver is active. To unlink, bypass first and remove the Gekka.txt Include line in Configuration Editor. After an abnormal exit, check the file as APO can continue processing.
+
+TIDAL Exclusive Mode and direct hardware playback bypass shared-mode processing. Use shared playback for the analyzer and EQ. DAC hardware controls use their own USB connection. The software equalizer never writes EQ to the DAC.
+
+## Playback spectrum
+
+Live and Monitor automatically follow playback activity. Toggle Auto in the display or Automatic analyzer in Settings to opt out. On macOS, an application holding an output stream open can keep monitoring active during silence. Windows checks the endpoint peak meter. With EQ disabled, switching away from Live and Monitor or hiding the window releases analyzer capture. EQ processing stays active separately while enabled. Gekka uses no microphone and saves no audio.
+
+The 64 columns show a logarithmic spectrum from 32 Hz to about 16 kHz. Orange pixels mark falling peaks. The analyzer uses the first stereo pair (or mono), a Hann window and a 4096-point FFT. At high sample rates, several bass columns can share one frequency bin. The display is relative to digital level, not calibrated sound pressure.
+
+- macOS 14.2 or later uses a Core Audio tap on the first output stream. Allow system audio recording if prompted. If access was denied, check System Settings → Privacy & Security → Screen & System Audio Recording, then reopen Gekka.
+- Windows uses shared WASAPI loopback. Stop the spectrum before switching to exclusive playback. If TIDAL has exclusive control, use shared mode to visualize audio.
+- NO SIGNAL means silent or missing samples. UNAVAILABLE means the capture session could not run. Check the selected output, permissions and playback mode. Exclusive or protected playback may be inaccessible even when USB hardware readback works.
+- The screenshots use simulated hardware and test signals.
+
+## Listening
+
+- On macOS, automatic selection prefers a supported DAC held exclusively by a player, then the default output. Outputs → Pin keeps one device selected, including on Windows. Return to automatic clears the pin. Pinning doesn't redirect audio.
+- DAC input is the device's PCM or DSD rate indication, which can persist during pauses. OS format describes the system stream and does not prove the track's bit depth or bit-perfect playback.
+- Live polls volume and rate on supported DACs at a target interval of 160, 320 or 1000 ms while visible. Actual timing depends on USB and OS scheduling. Use rescan for other external setting changes. Gekka reads back hardware writes.
+- Compare filters lets you audition two choices. Restore returns to the filter in use when the dialog opened. Done leaves the current choice active. Click the balance value to center it.
+- Settings includes motion, automatic setup selection and a per-output volume limit. This only limits increases requested through Gekka. It does not lower existing levels, restrict physical buttons, cap gain, or guarantee listening safety.
+- Save setup links an output to an optional pair of earphones and notes. Select Add earphones in the list to create an entry inline. Analog plugs don't send model IDs. Use New setup for multiple pairs and the quick selector to switch. Selecting a setup never writes hardware settings. If the OS assigns a new endpoint ID, edit the profile and relink it.
+
+## DAC memories and limits
+
+- On a supported DAC, save a setup and check Store current DAC settings. To add settings to an existing setup, use Store DAC. Memories contain the supported filter, amplifier, dynamic range, balance and gain settings. They never write volume.
+- Review changes shows the current and saved values. High gain requires acknowledgment. Gekka verifies settings sequentially, with gain last. A failed readback stops the sequence. Changes already applied may remain. Rescan before continuing. DAC memory → Undo recall previews the most recent restore point for the current output during this launch.
+- A setup limit only restricts increases through Gekka. The lower of the setup and output limits applies. System percentages and DAC steps are separate. Changing the linked output removes incompatible memories and limits.
+- Search Library with Command-F or Ctrl-F. Pin & select changes which device Gekka controls while leaving the playback route alone.
+
+## Blind comparison
+
+Choose Compare filters, assign two distinct filters, then choose Blind test. Play A, B and X switch the filter during playback from your player. X randomly matches A or B. Guess after listening to X. End & restore requests the original filter and checks readback. If the output disconnects or the app quits, restoration cannot be guaranteed. Hardware switching sounds may give clues.
+
+## Signal monitor
+
+Monitor shows the system stream and any available DAC readback. Automatic analysis supplies sampled peak, maximum, RMS and stereo correlation readings with a 30-second frequency history. Peak values come from sampled PCM windows and can miss short transients. Hold freezes readings and history while playback analysis continues. The separate output log keeps the latest 40 output or format changes in memory. No analyzer measurements persist after quitting.
+
+## Compatibility
+
+The original Luna, Luna AT and Space use a ComTrue EP0 adapter. The desktop driver checks the USB name and vendor, refuses ambiguous matches and validates replies. See NOTICE.md. Other devices use generic OS controls unless a compatible adapter is added.
+
+Verified on macOS with a TANCHJIM-LUNA AT firmware 7 (2fc6:f0f0). Each change was independently read back and restored before testing the next one.
+
+| Control | Initial | Test | Restored |
+|---|---|---|---|
+| Volume | 51 | 50 | 51 |
+| Digital filter | Slow PC | Non-OS | Slow PC |
+| Balance | Center | R 1 dB | Center |
+| Dynamic range | Off | On | Off |
+| Amplifier | Class AB | Class H | Class AB |
+| Gain | High | Low | High |
+
+With TIDAL Exclusive Mode enabled and speakers marked as default, Gekka selected the exclusive DAC, read PCM 96 kHz and reflected a physical volume change from 51 to 49. Exclusive playback testing was read-only. Other firmware, other models and Windows remain unverified.
+
+## Build
+
+macOS requires Swift and Apple command line tools. Run ./build.sh and open Gekka.app. It is signed locally for development. Gekka.app/Contents/MacOS/Gekka --scan lists Core Audio outputs. Settings are stored in UserDefaults under local.gekka.desktop.
+
+Windows uses .NET 8, NAudio and WebView2. For the optional WinUSB bridge run windows\\publish.cmd in an x64 Native Tools Command Prompt with Visual Studio C++ and Windows SDK. For system controls only run dotnet publish windows/Gekka.csproj -c Release -r win-x64 --self-contained true -o dist. Keep the dist folder together. The library is under %LOCALAPPDATA%\\Gekka. WinUSB requires a compatible existing driver. A normal audio driver may not expose USB control transfers. Do not replace the audio driver.
+
+## Verification
+
+With Chrome, Node and Playwright available, after building run node tests/ui.cjs and node tests/eq.cjs. On Mac run clang -O2 tests/filter.c mac/Filter.c -o .build/filter && .build/filter for stereo processing tests. This uses simulated hardware. For the fake USB transport run clang -Idriver tests/protocol.c -o .build/test && .build/test. To monitor the physical Luna AT read-only on macOS run clang -Idriver mac/USB.c tests/watch.c -framework IOKit -framework CoreFoundation -o .build/watch && .build/watch with Gekka closed.
+
+## Interface
+Use 1–5 for Live, Outputs, Library, Monitor and Equalizer, and comma for Settings. Drag the volume knob vertically, or focus it and use the arrow keys. Limit opens the app’s per-output volume cap. Gekka uses one interface. Saved styles are ignored when opening an older library.
+
+Click the analyzer name to cycle Spectrum, Stereo and Waveform. Stereo shows the two sample peaks in dBFS with a falling indicator. Waveform displays an overview of the most recent 40 ms or one buffer, whichever is shorter. Changing the view leaves capture and playback settings alone. For outputs without dedicated hardware controls, Deck also provides separate display keys and an output selector. Selecting an output pins monitoring until you click Automatic.
+
+On supported Mac trackpads, Settings → Trackpad haptics enables brief feedback for volume steps and drags, centered balance and confirmed changes. Automatic USB updates are silent. Windows has no haptic bridge.
+
+Deck uses bilingual labels and rotating wireframe globes. Settings → Motion and the OS reduced-motion preference stop the rotating globes. Settings → Film grain toggles static texture independently. Motion pauses when the Live view is hidden. These effects leave device readings, volume and playback untouched.
+
+## Screenshots
+
+These views use simulated devices and test signals.
+
+### Signal monitor
+
+![Output format and signal monitor](Monitor.png)
+
+### Headphone comparison
+
+![Two headphone measurements compared in the equalizer](Comparison.png)
+
+### Saved settings
+
+![Reviewing saved DAC settings](Memory.png)

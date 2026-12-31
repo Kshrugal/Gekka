@@ -1,0 +1,18 @@
+# Gekka 月下
+
+A desktop audio controller for macOS and Windows. Watch the live spectrum, adjust supported USB DACs and save a setup for each pair of earphones.
+
+![Live spectrum and DAC controls on a simulated Tanchjim Luna AT](Preview.png)
+
+## Equalizer
+
+Load an AutoEq profile, drag points on the curve and switch between two tunings. Use shared playback for system EQ. Exclusive mode can bypass it.
+
+![Parametric EQ with the AFUL Performer 7 profile loaded](Equalizer.png)
+
+## Build
+
+- **macOS** — Install Apple's Command Line Tools, then run `./build.sh && open Gekka.app`. EQ and the analyzer require macOS 14.2 or later and system audio recording access.
+- **Windows x64** — Install .NET 8 SDK and Visual Studio C++ with the Windows SDK. Run `windows\publish.cmd` in an x64 Native Tools Command Prompt. For system EQ, set up Equalizer APO on your output.
+
+[Guide and compatibility](GUIDE.md) · [More screenshots](GUIDE.md#screenshots) · [Credits](NOTICE.md)
