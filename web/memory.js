@@ -161,7 +161,7 @@ function profileRow(p,d){
  const here=matches(p,d)
  const activeSetup=selected()===p&&(!p.device||here)
  const action=activeSetup?'<small>Selected</small>':p.device&&!connected?'<small>Offline</small>':button(p.device&&!here?'Pin & select':'Select','use','',p.id)
- const details=[profileInfo(p),p.equalization?'EQ · '+p.equalization.name:null,p.caps?.dac!=null?'DAC limit '+p.caps.dac:null,p.caps?.system!=null?'System limit '+p.caps.system+'%':null,p.notes].filter(Boolean)
+ const details=[profileInfo(p),p.autoCurve?'Auto EQ · '+p.autoCurve.name:p.equalization?'EQ · '+p.equalization.name:null,p.caps?.dac!=null?'DAC limit '+p.caps.dac:null,p.caps?.system!=null?'System limit '+p.caps.system+'%':null,p.notes].filter(Boolean)
  const memory=p.memory?'<div class="savedValues">'+esc(memorySummary(p.memory))+'</div>':''
  return '<div class="row"><div class="icon">'+icon('headphones')+'</div><div class="info"><h3>'+esc(p.name)+'</h3><p>'+esc(details.join(' · '))+'</p>'+memory+'</div>'+
  memoryStrip(p,d)+action+button('Edit','profile','bare',p.id)+'</div>'

@@ -62,7 +62,8 @@ func outputIDs() -> [AudioObjectID] {
 }
 func devices() -> [[String:Any]] {
     let system = AudioObjectID(kAudioObjectSystemObject)
-    let playing=busyOutputs()
+    var players=[AudioObjectID:Set<String>]()
+    let playing=busyOutputs { id,name in players[id,default:[]].insert(name) }
     let ids=outputIDs()
     let current = read(system,kAudioHardwarePropertyDefaultOutputDevice,UInt32(0))
     return ids.compactMap { id -> [String:Any]? in
@@ -77,11 +78,13 @@ func devices() -> [[String:Any]] {
         guard !uid.isEmpty,!uid.hasPrefix("local.gekka.tap.") else {return nil}
         let hog=read(id,kAudioDevicePropertyHogMode,Int32(-1))
         let owner=hog>0 ? NSRunningApplication(processIdentifier:hog)?.localizedName ?? "Exclusive" : ""
-        return ["playing":playing.contains(id),"owner":owner,"id":uid,"name":label(id,kAudioObjectPropertyName),
+        var result:[String:Any]=["playing":playing.contains(id),"players":(players[id] ?? []).sorted(),"owner":owner,"id":uid,"name":label(id,kAudioObjectPropertyName),
                 "volume":volume(id),"maker":label(id,kAudioObjectPropertyManufacturer),
                 "transport":transports[transport] ?? "",
                 "rate":rate,"channels":format.mChannelsPerFrame,
                 "bits":format.mBitsPerChannel,"active":id == current]
+        result.merge(routeInfo(id,uid,transport,bytes)){a,_ in a}
+        return result
     }
 }
 if CommandLine.arguments.contains("--scan") {
@@ -169,7 +172,7 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
         webView.reload()
     }
     func scan(_ force:Bool) {
-        if let plan,!validRoute(plan){monitorUID="";endEQ("Route changed. Review EQ before enabling again.")}
+        if let plan,!validRoute(plan){monitorUID="";endEQ("off")}
         guard let data = try? JSONSerialization.data(withJSONObject:devices(),options:.sortedKeys),
               let json = String(data:data,encoding:.utf8), force || json != previous else {return}
         previous = json
@@ -177,6 +180,10 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
     }
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let s = message.body as? String else {return}
+        if s.hasPrefix("rate:"),let request=try? JSONDecoder().decode(RateRequest.self,from:Data(s.dropFirst(5).utf8)){
+            changeRate(request)
+            return
+        }
         if s.hasPrefix("scope:"){
             monitorUID=String(s.dropFirst(6))
             spectrum.show=(!monitorUID.isEmpty)

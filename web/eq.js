@@ -41,14 +41,18 @@ function eqStatus(state){
    return
  }
  if(state==='linked'){notify('Linked. Enable EQ when ready.');state='off'}
+ if((state==='active'||state==='apo')&&pendingEQ?.route===eqRoute&&!flatCheck&&recallTarget().autoCurve){
+   recallTarget().autoCurve=cloneEQ(pendingEQ.draft);saveEQ()
+ }
  engine=state
- if(!eqOn()){audition=false;clearTimeout(auditionTimer)}
+ if(!eqOn()){flatCheck=false;audition=false;clearTimeout(auditionTimer)}
  if(!eqOn()&&state!=='off')notify(state)
  eqLabel()
 }
 function eqLabel(){
+ recallControls()
  const on=eqOn()
- const state=engine==='active'?'EQ ON':engine==='apo'?'APO FILE SENT':engine==='waiting'?'WAITING FOR AUDIO':engine==='starting'?'CONNECTING':engine==='off'?'BYPASS':'CHECK ROUTE'
+ const state=flatCheck&&on?'FLAT CHECK':engine==='active'?'EQ ON':engine==='apo'?'APO FILE SENT':engine==='waiting'?'WAITING FOR AUDIO':engine==='starting'?'CONNECTING':engine==='off'?'BYPASS':'CHECK ROUTE'
  const label=document.querySelector('#eqBadge')
  if(label){
    label.textContent=state
@@ -70,32 +74,38 @@ function eqLabel(){
  power.classList.toggle('primary',!on)
  const d=active()
  const route=!d?'Connect an output.':d.owner?'Exclusive playback · use shared mode for EQ.':!d.active?'Select this device as the system output first.':d.channels!==2?'A stereo output is required.':''
- const dirty=on&&JSON.stringify(curve())!==JSON.stringify(pendingEQ?.draft)
+ const dirty=on&&(flatCheck||JSON.stringify(curve())!==JSON.stringify(pendingEQ?.draft))
  power.disabled=!on&&!!route
  $('[data-key=commitEQ]').disabled=!dirty||!!route||engine==='starting'
- $('#eqNote').textContent=route||(engine==='waiting'?'Play audio within 15 seconds and allow system audio access.':engine==='apo'?'APO configuration written. Verify installation on this endpoint.':engine==='starting'?'Opening audio path…':!on&&engine!=='off'?engine:dirty?'Changes pending · Apply to hear this curve.':on?'Processing shared stereo playback.':'Preview only · enable to process shared playback.')
+ $('#eqNote').textContent=route||(engine==='waiting'?'Play audio within 15 seconds and allow system audio access.':flatCheck?'Filters bypassed · same preamp.':engine==='apo'?'APO configuration written. Verify installation on this endpoint.':engine==='starting'?'Opening audio path…':!on&&engine!=='off'?engine:dirty?'Changes pending · Apply to hear this curve.':on&&pendingEQ?'Shared stereo · '+pendingEQ.pre+' dB preamp'+(pendingEQ.pre<pendingEQ.draft.pre?' (trim protected)':''):'Preview only · enable to process shared playback.')
 }
 function checkEQRoute(d){
- const key=JSON.stringify([d?.id,d?.rate,d?.channels,!!d?.owner,d?.active])
- if(eqRoute===key)return
+ const key=JSON.stringify([d?.id,d?.rate,d?.channels,!!d?.owner,d?.active,d?.port,matches(selected(),d)?db.current:''])
+ if(eqRoute===key)return autoStart(d)
  if(eqOn())send('eq:off')
  audition=false;clearTimeout(auditionTimer)
  eqRoute=key;baseShape=compareShape=null;chartMode='filters';chosenBand=0;engine='off';pendingEQ=null;eqDrag=null
+ recallAttempted=flatCheck=false
+ autoStart(d)
 }
-function pushEQ(){
+function pushEQ(source=curve(),flat=false){
  clearTimeout(auditionTimer)
  const d=active()
- if(!d||!d.active||d.owner||d.channels!==2)return notify('Use the default shared stereo output.')
- const draft=cloneEQ(curve())
+ if(!d||!d.rate||!d.active||d.owner||d.channels!==2)return notify('Use the default shared stereo output.')
+ const draft=cloneEQ(source)
  if(draft.bands.some(b=>!validBand(b))||draft.pre>0||draft.pre< -60)return notify('Review the EQ settings first.')
  if(enabledBands(draft).some(b=>b[1]>=d.rate/2))return notify('A band is above the output frequency range.')
  if(!trackpad&&!window.chrome?.webview)return notify('Use the desktop app for audio processing.')
- pendingEQ={draft,id:d.id}
+ const pre=Math.min(draft.pre,trimFor(draft,d.rate))
+ if(!Number.isFinite(pre)||pre< -60)return notify('Reduce EQ boosts before applying.')
+ flatCheck=flat
+ recallAttempted=true
+ pendingEQ={draft,id:d.id,pre,route:eqRoute}
  engine='starting';eqLabel()
- send('eq:'+JSON.stringify({id:d.id,rate:d.rate,bands:enabledBands(draft),pre:draft.pre}))
+ send('eq:'+JSON.stringify({id:d.id,rate:d.rate,bands:flat?[]:enabledBands(draft),pre}))
 }
 function toggleEQ(){
- if(eqOn()){audition=false;clearTimeout(auditionTimer);send('eq:off')}
+ if(eqOn()){recallAttempted=true;flatCheck=false;audition=false;clearTimeout(auditionTimer);send('eq:off')}
  else pushEQ()
 }
 function quickAction(action){
@@ -199,7 +209,7 @@ function eqGraph(){
    const near=series=>series.reduce((a,b)=>Math.abs(a[0]-f)<Math.abs(b[0]-f)?a:b)[1]
    legend.textContent=f+' Hz  /  '+(compare?near(compare.raw).toFixed(1)+(compareShape?' vs '+near(compareShape.raw).toFixed(1):''):(response(fs,f,rate)+draft.pre).toFixed(1))+' dB'
  }
- const suggested=-Math.ceil(peak*10)/10
+ const suggested=trimFor(draft,rate)
  const head=$('[data-key=headroom]')
  head.textContent='Auto trim '+suggested.toFixed(1)+' dB'
  head.dataset.trim=Math.max(-60,suggested)
@@ -211,6 +221,7 @@ function eqGraph(){
 function eqPanel(){
  return '<section class="eqPanel"><div class="eqTitle"><h2>Parametric EQ</h2><span id="eqBadge"></span><div id="eqNote"></div>'+button('Live edits','auditionEQ')+button('Apply','commitEQ')+button('Enable EQ','eqPower','primary')+'</div>'+
  '<div class="eqBar"><div id="banks"></div>'+button('Copy A → B','copyBank')+'<strong id="eqName"></strong>'+button('Presets','eqPresets')+button('Import / export','eqText')+button('AutoEq','autoEq','outline')+'</div>'+
+ '<div class="eqBar" id="recallBar"></div>'+
  '<div class="eqScreen"><canvas id="response" aria-label="Equalizer response in decibels. Drag a numbered band to edit."></canvas><div><span id="eqLegend"></span>'+button('Compare headphones','compareModels')+'</div></div>'+
  '<div class="eqBar trim"><label>Preamp <input aria-label="Preamp" type="number" min="-60" max="0" step=".1" id="trim"> dB</label>'+button('Auto trim','headroom')+'<span id="probeLabel">Drag points · double-click to add</span>'+button('Reset','resetEQ')+button('+ Band','addBand')+'</div><div id="bandList"></div></section>'
 }

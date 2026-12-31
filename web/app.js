@@ -27,7 +27,7 @@ const active=()=>outputs.find(d=>d.id===db.pin)||outputs.find(d=>d.owner&&adapte
 const iem=p=>db.iems.find(i=>i.id===p.iem)?.name
 const selected=()=>db.profiles.find(p=>p.id===db.current)
 const matches=(p,d)=>p&&d&&p.device===d.id
-const name=d=>d.name||d.maker||'Unnamed output'
+const name=d=>d.port==='jack'?'Apple Internal DAC':d.name||d.maker||'Unnamed output'
 const format=d=>[d.transport,d.rate?d.rate/1000+' kHz':'',d.bits?d.bits+'-bit':'',d.channels?d.channels+' ch':''].filter(Boolean).join('  ·  ')
 function send(s){
  if(window.webkit?.messageHandlers?.gekka) window.webkit.messageHandlers.gekka.postMessage(s)
@@ -65,8 +65,16 @@ function follow(){
 }
 function receive(list){
  if(!loaded)return
- const old=active()?.id
+ const old=active()?.id,hadJack=outputs.some(d=>d.port==="jack")
  outputs=list.slice().sort((a,b)=>Number(b.active)-Number(a.active))
+ bindSetups()
+ const jack=outputs.some(d=>d.port==='jack')
+ if(scanned&&jack!==hadJack)notify(jack?'Headphones connected':'Headphones disconnected')
+ if(dialog.open&&$('#routeDetails')){
+   const device=outputs.find(o=>o.id===form.dataset.route)
+   if(!device)dialog.close()
+   else routeDetails(device,true)
+ }
  if(old!==active()?.id&&dialog.open&&$('#recallInfo'))dialog.close()
  if(old!==active()?.id&&dialog.open&&($('#compareStatus')||$('#limit')||form.querySelector('button[type=submit]')))dialog.close()
  if(!scanned||old!==active()?.id)follow()
@@ -90,12 +98,12 @@ const profileInfo=p=>[p.dac,iem(p),p.plug==='Unspecified'?'':p.plug].filter(Bool
 const jp=text=>'<span class="signalOnly jp" lang="ja" aria-hidden="true">'+text+'</span>'
 function live(d){
  const p=selected(),linked=db.profiles.filter(v=>matches(v,d))
- const status=[hardware?'DAC connected':failure||(adapter(d)&&pending?'Reading DAC…':d?'System output':'No outputs detected'),d?.transport,d?.owner?'Exclusive':null,d?.id===db.pin?'Pinned':null,hardware?'FW '+hardware[0]:null].filter(Boolean)
+ const status=[hardware?'DAC connected':failure||(adapter(d)&&pending?'Reading DAC…':d?.port==='jack'?'Headphones':d?'System output':'No outputs detected'),d?.transport,d?.owner?'Exclusive':d?.playing?(d.players?.[0]?.slice(0,18)||'Playing'):d?'Idle':null,d?.id===db.pin?'Pinned':null,hardware?'FW '+hardware[0]:null].filter(Boolean)
  const rate=hardware?signalText(hardware[5]):d?.rate?d.rate/1000+' kHz':'—'
  return `<div class="intro">
  <div class="identity"><div class="status">${status.map(s=>'<span>'+esc(s)+'</span>').join('')}</div>
  <h1>${d?button(esc(name(d))+icon('down'),'Outputs','device'):button(outputs.length?'View outputs':'Rescan outputs',outputs.length?'Outputs':'scan')}</h1></div>
- <div class="metrics"><div class="scope signalOnly" aria-hidden="true"><i>+　<span lang="ja">信号経路</span></i> Signal path</div><div><small>${hardware?'DAC input':'System rate'}</small><strong id="signal">${esc(rate)}</strong></div>
+ <div class="metrics" ${d?`data-key="routeDetails" data-id="${esc(d.id)}" title="Signal path and sample rates"`:''}><div class="scope signalOnly" aria-hidden="true"><i>+　<span lang="ja">信号経路</span></i> Signal path</div><div><small>${hardware?'DAC input':'System rate'}</small><strong id="signal">${esc(rate)}</strong></div>
  <div><small>OS format</small><strong>${d?.bits?d.bits+' bit / '+(d.channels===2?'Stereo':(d.channels||'—')+' ch'):'—'}</strong></div></div></div>
  <div class="console">${volumePanel(d)}${hardwareControls(d)}</div>
  <div id="spectrum"></div>
@@ -127,7 +135,7 @@ function render(){
  }else if(page==='Outputs'){
    main.innerHTML=heading('Audio outputs',db.pin?button('Return to automatic','pin'):'<small>Automatic</small>')+
    '<section class="glass">'+(outputs.map(o=>row('Outputs',name(o),[o.maker,format(o)].filter(Boolean).join(' · '),
-   (o.owner?'<small>Exclusive</small>':o.active?'<small>Default</small>':'')+button(o.id===db.pin?'Unpin':'Pin','pin','',o.id===db.pin?'':o.id)+button('Save setup','profile','',o.id))).join('')||
+   (o.owner?'<small>Exclusive</small>':o.active?'<small>Default</small>':'')+button('Details','routeDetails','',o.id)+button(o.id===db.pin?'Unpin':'Pin','pin','',o.id===db.pin?'':o.id)+button('Save setup','profile','',o.id))).join('')||
    row('scan','No outputs detected','Connect an audio device to get started.',button('Rescan','scan')))+'</section>'+
    '<p class="note">Pin a device to control it without changing playback. Auto follows a supported exclusive DAC on macOS, then the default output.</p>'
  }else{
@@ -208,7 +216,8 @@ function editor(key,id){
  const select=(title,key,values,value)=>`<label>${title}<select name="${key}">${values.map(([k,t])=>`<option value="${esc(k)}" ${value===k?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`
  const canDelete=item && (profile||!db.profiles.some(v=>v.iem===id))
  const endpoints=outputs.map(o=>[o.id,name(o)])
- if(item?.device&&!outputs.some(o=>o.id===item.device))endpoints.unshift([item.device,item.dac+' (offline)'])
+ for(const a of adapters)if(!outputs.some(o=>adapter(o)===a))endpoints.push(['model:'+a.model,a.label+' (next connection)'])
+ if(item?.device&&!endpoints.some(([id])=>id===item.device))endpoints.unshift([item.device,item.dac+' (offline)'])
  const source=()=>outputs.find(o=>o.id===form.elements.device.value)
  form.innerHTML=heading((item?'Edit ':'New ')+(profile?'setup':'earphones'))+
  field(profile?'Setup name':'Earphone name','name',item?.name??(profile?endpoints.find(([k])=>k===device)?.[1]:''))+
@@ -229,7 +238,7 @@ function editor(key,id){
        $('#setupCap').hidden=f.device.value!==openedFor
        $('#ceiling').disabled=$('#setupCap').hidden
      }
-     if($('#eqLink'))$('#eqLink').hidden=f.device.value!==openedFor
+     if($('#eqLink'))$('#eqLink').hidden=f.device.value!==openedFor&&!f.device.value.startsWith('model:')
      if($('#storeRow'))$('#storeRow').hidden=f.device.value!==openedFor
      f.dac.parentNode.hidden=!!f.device.value
      f.newIem.parentNode.hidden=f.iem.value!=='new'
@@ -252,7 +261,8 @@ function editor(key,id){
      delete data.newIem
    }
    const entry=item||{id:crypto.randomUUID()}
-   if(profile&&entry.device!==data.device){delete entry.memory;delete entry.caps;delete entry.equalization}
+   if(profile&&entry.device!==data.device){delete entry.memory;delete entry.caps;delete entry.equalization;delete entry.autoCurve}
+   if(profile&&data.device?.startsWith('model:')&&$('#linkCurve')?.checked)entry.equalization=cloneEQ(curve())
    if(profile&&openedFor===data.device&&data.device===active()?.id&&$('#ceiling')&&!$('#ceiling').disabled){
      if($('#linkCurve')?.checked)entry.equalization=cloneEQ(curve())
      entry.caps??={}

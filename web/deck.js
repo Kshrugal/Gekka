@@ -70,6 +70,6 @@ function assembleDeck(d){
    })
    panel.append(bank)
    panel.querySelector('p').textContent=failure||(!d?'Connect an audio device to begin.':'Select an output to monitor. Playback routing stays with your player.')
-   bank.insertAdjacentHTML('beforebegin','<div class="routeFoot">'+button('Automatic','pin',db.pin?'':'primary')+button('All outputs','Outputs')+'</div>')
+   bank.insertAdjacentHTML('beforebegin','<div class="routeFoot">'+button('Automatic','pin',db.pin?'':'primary')+button('All outputs','Outputs')+(d?button('Signal path','routeDetails','',d.id):'')+'</div>')
  }
 }

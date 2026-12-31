@@ -94,3 +94,22 @@ body[data-theme=deck]{
    & .eqTitle #eqNote{font-size:11px}
  }
 }
+
+body[data-theme=deck]{
+ & #routeDetails{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;padding:16px;background:#10201d;border:4px solid #272b28;color:#99ffdb;font:13px monospace}
+ & #routeDetails dt{color:#a2beb3}
+ & #routeDetails dd{margin:0;text-align:right;overflow-wrap:anywhere}
+ & .metrics[data-key]{cursor:pointer}
+ & .metrics[data-key]:hover strong{color:white}
+ & #recallBar{margin:8px 0;gap:8px}
+ & #recallBar strong{font-size:13px}
+ & #recallBar span{font-size:12px;max-width:32%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ & #recallBar button{padding:5px 10px}
+ & .timeline .legend{gap:10px;display:flex}
+ & #historyRead{flex:1;letter-spacing:0}
+ & .heatKey{width:90px;height:9px;background:linear-gradient(90deg,#10342f,#167768,#3dcd9d,#d1ed96,#ff6b39)}
+ & .waterfall canvas{cursor:crosshair}
+ & #response{height:clamp(158px,26vh,396px)}
+}
+body[data-theme=deck] .monitorStats{display:flex;justify-content:space-between;padding:10px 3px 0;font:700 12px monospace}
+body[data-theme=deck] .monitorStats .nearFull{color:#ad3708}

@@ -18,7 +18,7 @@ func hostProcess()->AudioObjectID {
     return result
 }
 
-func busyOutputs()->Set<AudioObjectID> {
+func busyOutputs(_ report:((AudioObjectID,String)->Void)?=nil)->Set<AudioObjectID> {
     guard #available(macOS 14.2,*) else{return []}
     func list(_ object:AudioObjectID,_ key:AudioObjectPropertySelector,_ scope:AudioObjectPropertyScope=kAudioObjectPropertyScopeGlobal)->[AudioObjectID]{
         var addr=property(object,key,scope),size:UInt32=0
@@ -29,9 +29,14 @@ func busyOutputs()->Set<AudioObjectID> {
     }
     var result=Set<AudioObjectID>()
     for process in list(AudioObjectID(kAudioObjectSystemObject),kAudioHardwarePropertyProcessObjectList) {
-        if read(process,kAudioProcessPropertyPID,Int32(-1))==getpid(){continue}
+        let pid=read(process,kAudioProcessPropertyPID,Int32(-1))
+        if pid==getpid(){continue}
         if read(process,kAudioProcessPropertyIsRunningOutput,UInt32(0))>0 {
-            result.formUnion(list(process,kAudioProcessPropertyDevices,kAudioObjectPropertyScopeOutput))
+            let devices=list(process,kAudioProcessPropertyDevices,kAudioObjectPropertyScopeOutput)
+            result.formUnion(devices)
+            if let report,let name=NSRunningApplication(processIdentifier:pid)?.localizedName {
+                for id in devices {report(id,name)}
+            }
         }
     }
     return result

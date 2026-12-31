@@ -1,12 +1,12 @@
 # Gekka 月下
 
-A desktop audio controller for macOS and Windows. Watch the live spectrum, adjust supported USB DACs and save a setup for each pair of earphones.
+A desktop audio controller for macOS and Windows. See what’s playing, inspect the output format and control supported USB DACs. Save a tuning for each output and pair of earphones.
 
 ![Live spectrum and DAC controls on a simulated Tanchjim Luna AT](Preview.png)
 
 ## Equalizer
 
-Load an AutoEq profile, drag points on the curve and switch between two tunings. Use shared playback for system EQ. Exclusive mode can bypass it.
+Load an AutoEq profile, adjust the curve and choose **Auto recall** to use it when playback starts on this setup. Use shared playback for system EQ. Exclusive mode can bypass it.
 
 ![Parametric EQ with the AFUL Performer 7 profile loaded](Equalizer.png)
 

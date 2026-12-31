@@ -53,6 +53,7 @@ function controlReply({token,state,status}){
    }
    if(hardware[5]!==state[5]){
      hardware[5]=state[5]
+     if(dialog.open&&$('#routeDetails')&&form.dataset.route===active()?.id)routeDetails(active(),true)
      refreshMonitor()
      if($('#signal'))$('#signal').textContent=signalText(state[5])
    }

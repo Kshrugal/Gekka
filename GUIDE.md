@@ -2,15 +2,33 @@
 
 Open Live and drag the dial vertically, use the arrow keys with the dial focused, or tap − and +. USB hardware controls affect the DAC immediately. Other devices use system volume if available. Selecting an output in Gekka leaves the OS default unchanged.
 
+## Outputs and sample rates
+
+Gekka follows your default output unless you pin another one. Choose Automatic on Live or Return to automatic on Outputs to follow changes again. On supported Macs, plugging headphones into the built-in jack brings up Apple Internal DAC. Speakers have their own settings. The saved headphone association is a preference. The jack cannot identify an analog earphone model.
+
+Open **Outputs → Details** or **Monitor → Signal path**. On macOS you can inspect the apps using the output, mixer format, first hardware stream and supported rates. Pause playback, bypass EQ and leave exclusive mode before choosing **Set rate**. The change affects all apps on that device. Gekka checks the rate again after the request. Devices with continuous ranges offer common rates and endpoints. Windows shows the shared mixer format. Use Windows sound settings to change it.
+
+The mixer, capture and DAC rates can differ. A 32-bit stream can carry music from a 16-bit file. Shared playback may stay at 48 kHz across a playlist. Check your player for track resolution, bitrate and codec. A DAC rate change alone cannot establish lossless or bit-perfect playback.
+
 ## System equalizer
 
 Choose the default stereo output in the OS. Use shared playback in your music app. Start at a low level, particularly when bypassing a preset with a negative preamp. Selecting a DAC in Gekka alone does not change playback routing.
 
 1. Open Equalizer (5) → AutoEq. Search for your model and check the measurement source. AFUL Acoustics Performer 5+2 from Super Review and AFUL Performer 7 from ToneDeafMonk cover the same IEM. They are separate measurements. Loading replaces the current bank's draft.
-2. Press Enable EQ while music plays. The Mac app first checks for a readable signal for up to 15 seconds. Grant System Audio Recording if requested. If it times out, start playback and retry. EQ starts bypassed on launch. A route, sample rate or exclusive access change disarms it.
+2. Press Enable EQ while music plays. The Mac app first checks for a readable signal for up to 15 seconds. Grant System Audio Recording if requested. If it times out, start playback and retry. EQ starts bypassed unless you have enabled automatic recall.
 3. Drag numbered points to adjust frequency and gain. Double-click the chart to add a point. In the table, the numbered key bypasses an individual filter. Select Peak, Low shelf or High shelf, then set frequency, gain and Q. Auto trim estimates preamp compensation from the combined frequency response. It cannot guarantee transient peaks will stay below full scale.
 4. Apply sends the current bank. Live edits optionally updates processing during edits. Changing banks and loading presets require Apply. EQ A and B are separate drafts per device. Presets saves named copies. Save setup can attach a snapshot of the draft, recalled from Load setup EQ. Import / export supports text in Equalizer APO parametric format with PK, LSC or HSC and Q.
 5. Compare headphones overlays AutoEq smoothed measurements aligned at 1 kHz. The gray trace is the reference model's target. Comparisons across measurement rigs are approximate. The local catalog lists 6,033 recommended results. Six are available offline. Other selections request the model's filters and CSV from the AutoEq repository. Search runs locally. No playback samples are uploaded.
+
+### Automatic recall
+
+Select or create a setup, choose a curve and click **Auto recall**. Gekka stores a copy for that setup, or for the output if no matching setup is selected. Playback on the default shared stereo output triggers recall. A successful Apply or Live edit updates the copy. **Load saved** brings the remembered curve back into the editor. Draft changes alone do not affect automatic playback.
+
+**Bypass** stops processing for the current route. A new output, rate, setup, return from exclusive access or app restart can rearm recall. **Disable auto** forgets the automatic copy and leaves current playback alone. To prepare a supported USB model while disconnected, select its next-connection entry in the setup editor. It binds to the first unambiguous match. No gain, volume or DAC memory is applied automatically.
+
+### Comparing a tuning
+
+**Half gains** halves the active draft's filter gains and recalculates preamp with 1 dB of extra margin. Copy the bank first to keep the original. **Flat check** temporarily removes filters at the same preamp setting. Hit **Restore EQ** to return. This reduces volume bias but cannot guarantee equal perceived loudness. Gekka applies additional attenuation when the estimated combined boost exceeds the available headroom. If a correction sounds too strong, a milder curve or no correction can work better for your fit and preferences.
 
 On Mac, a private Core Audio tap excludes Gekka and feeds the default stereo device through the filter engine. Gekka must remain running. Bypass before quitting if you want to check the level without EQ. With a negative preamp, unprocessed playback may be louder. Use the menu bar or Windows tray to open the editor, toggle EQ, step volume, or view Monitor.
 
@@ -51,6 +69,8 @@ Choose Compare filters, assign two distinct filters, then choose Blind test. Pla
 
 ## Signal monitor
 
+The history uses fresh FFT levels for each time slice. Switch the floor from −54 to −78 dB to reveal quieter details. Hold and hover to inspect the approximate time, band center and level. The capture strip shows sample rate, peak relative to RMS and remaining sample peak headroom. These readings reflect sampled frames and can miss peaks between them.
+
 Monitor shows the system stream and any available DAC readback. Automatic analysis supplies sampled peak, maximum, RMS and stereo correlation readings with a 30-second frequency history. Peak values come from sampled PCM windows and can miss short transients. Hold freezes readings and history while playback analysis continues. The separate output log keeps the latest 40 output or format changes in memory. No analyzer measurements persist after quitting.
 
 ## Compatibility
@@ -78,7 +98,7 @@ Windows uses .NET 8, NAudio and WebView2. For the optional WinUSB bridge run win
 
 ## Verification
 
-With Chrome, Node and Playwright available, after building run node tests/ui.cjs and node tests/eq.cjs. On Mac run clang -O2 tests/filter.c mac/Filter.c -o .build/filter && .build/filter for stereo processing tests. This uses simulated hardware. For the fake USB transport run clang -Idriver tests/protocol.c -o .build/test && .build/test. To monitor the physical Luna AT read-only on macOS run clang -Idriver mac/USB.c tests/watch.c -framework IOKit -framework CoreFoundation -o .build/watch && .build/watch with Gekka closed.
+With Chrome, Node and Playwright available, after building run `node scripts/screenshots.cjs` for the route, EQ and UI suites. On Mac run clang -O2 tests/filter.c mac/Filter.c -o .build/filter && .build/filter for stereo processing tests. This uses simulated hardware. For the fake USB transport run clang -Idriver tests/protocol.c -o .build/test && .build/test. To monitor the physical Luna AT read-only on macOS run clang -Idriver mac/USB.c tests/watch.c -framework IOKit -framework CoreFoundation -o .build/watch && .build/watch with Gekka closed.
 
 ## Interface
 Use 1–5 for Live, Outputs, Library, Monitor and Equalizer, and comma for Settings. Drag the volume knob vertically, or focus it and use the arrow keys. Limit opens the app’s per-output volume cap. Gekka uses one interface. Saved styles are ignored when opening an older library.
@@ -93,7 +113,13 @@ Deck uses bilingual labels and rotating wireframe globes. Settings → Motion an
 
 These views use simulated devices and test signals.
 
+### Signal path
+
+![Mac headphone output with the selectable hardware sample rates](SignalPath.png)
+
 ### Signal monitor
+
+The history uses fresh FFT levels for each time slice. Switch the floor from −54 to −78 dB to reveal quieter details. Hold and hover to inspect the approximate time, band center and level. The capture strip shows sample rate, peak relative to RMS and remaining sample peak headroom. These readings reflect sampled frames and can miss peaks between them.
 
 ![Output format and signal monitor](Monitor.png)
 

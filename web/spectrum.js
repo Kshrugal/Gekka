@@ -11,6 +11,7 @@ const hann=table(i=>.5-.5*Math.cos(2*Math.PI*i/(N-1)))
 const cosine=table(i=>Math.cos(2*Math.PI*i/N)),sine=table(i=>-Math.sin(2*Math.PI*i/N))
 const reverse=new Uint16Array(N), re=new Float32Array(N), im=new Float32Array(N)
 for(let i=1;i<N;i++)reverse[i]=(reverse[i>>1]>>1)|((i&1)*N/2)
+const instantDB=new Float32Array(bands)
 const levels=new Float32Array(bands),peaks=new Float32Array(bands)
 function spectrumFFT(bytes,rate){
  for(let i=0;i<N;i++){
@@ -36,6 +37,7 @@ function spectrumFFT(bytes,rate){
    for(let k=first;k<end;k++)
      power=Math.max(power,re[k]**2+im[k]**2+re[N-k]**2+im[N-k]**2)
    const db=10*Math.log10(power*4/(N*N))
+   instantDB[i]=Math.max(-120,db)
    const v=Math.max(0,Math.min(1,(db+78)/78))
    if(v>0)live=true
    levels[i]=Math.max(v,levels[i]-.065)
