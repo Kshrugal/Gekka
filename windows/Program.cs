@@ -109,6 +109,8 @@ sealed partial class GekkaWindow : Form
     public GekkaWindow()
     {
         Text = "Gekka";
+        mediaTimer.Tick+=async (_,_)=>await RefreshMedia();
+        FormClosed+=(_,_)=>mediaTimer.Dispose();
         MinimumSize = new Size(860,650);
         ClientSize = new Size(1100,780);
         FormBorderStyle=FormBorderStyle.None;
@@ -142,10 +144,7 @@ sealed partial class GekkaWindow : Form
                     if (new Uri(e.Source)!=home) return;
                     var s = e.TryGetWebMessageAsString();
                     try {
-                        if(s.StartsWith("media:")){
-                            byte key=s switch {"media:previous"=>0xb1,"media:nextTrack"=>0xb0,_=>(byte)0xb3};
-                            keybd_event(key,0,0,0);keybd_event(key,0,2,0);
-                        }
+                        if(s.StartsWith("media:"))await MediaCommand(s[6..]);
                         else if(s.StartsWith("mini:"))Mini(s=="mini:on");
                         else if(s.StartsWith("keys:"))KeysEnabled(s=="keys:on");
                         else if(s.StartsWith("eco:"))spectrum.Eco(s=="eco:on");

@@ -4,10 +4,18 @@ Open Live and drag the dial vertically, use the arrow keys with the dial focused
 
 ## Everyday controls
 
-- Choose **Floating player** beside Rescan or enable its shortcut. Drag the title bar to move the window. Expand or Escape returns to the full deck. Previous, play/pause and next send system media keys. Your current media app decides how to handle them. Volume steps control the selected output.
+- Choose **Floating player** beside Rescan or enable its shortcut. Drag the title bar to move the window. Expand or Escape returns to the full deck. The track card and transport follow the system’s current media session, which may differ from the monitored output. Volume steps control the selected output.
 - Enable **Global shortcuts** in Settings. Hold Control and Option on macOS or Ctrl and Alt on Windows. G toggles the floating player, E toggles EQ, and A or B applies that bank while shared EQ is running. Applying a bank also updates enabled automatic recall. Shortcut conflicts can prevent registration.
 - **Monitor → Session** totals reported playback time per selected output name while Gekka runs. Open streams may count silence. Reset clears the totals. No listening history is written to disk.
 - **Settings → Efficiency mode** slows the analyzer, meters, globe animation and fast DAC polling. Audio processing stays at the device rate.
+
+### Now playing
+
+Start a track in TIDAL and open the floating player. Check the source label before using previous, play/pause or next. Another app can take over the system session. The track timer pauses with playback. Session time below the spectrum measures output activity separately.
+
+Drag the progress bar to seek when the player supplies a timeline and supports seeking. Missing duration or artwork leaves a disabled timeline or a record icon. Hover over truncated text for the full title or artist and album. Gekka reads the artwork from the system session while Mini is open. It does not search online for covers or save your listening history.
+
+On macOS the adapter depends on an unofficial system interface that can change. Windows uses the system media session API. The commands are separate from EQ, USB and the spectrum tap. To verify Exclusive Mode with hardware, check the owner in Monitor, switch to Mini, pause and resume, seek, and check previous and next. Verify the owner remains TIDALPlayer, the DAC volume is unchanged and EQ stays bypassed. Rates can change between tracks.
 
 ### App mixer
 
@@ -127,9 +135,9 @@ With TIDAL Exclusive Mode enabled and speakers marked as default, Gekka selected
 
 ## Build
 
-macOS requires Swift and Apple command line tools. Run ./build.sh and open Gekka.app. It is signed locally for development. Gekka.app/Contents/MacOS/Gekka --scan lists Core Audio outputs. Settings are stored in UserDefaults under local.gekka.desktop.
+macOS requires Swift, Apple command line tools, Git and the system Perl runtime. The first build fetches MediaRemote Adapter v0.9.1 into the local build cache and checks its revision. Run ./build.sh and open Gekka.app. It is signed locally for development. Gekka.app/Contents/MacOS/Gekka --scan lists Core Audio outputs. Settings are stored in UserDefaults under local.gekka.desktop.
 
-Windows uses .NET 8, NAudio and WebView2. For the optional WinUSB bridge run windows\\publish.cmd in an x64 Native Tools Command Prompt with Visual Studio C++ and Windows SDK. For system controls only run dotnet publish windows/Gekka.csproj -c Release -r win-x64 --self-contained true -o dist. Keep the dist folder together. The library is under %LOCALAPPDATA%\\Gekka. WinUSB requires a compatible existing driver. A normal audio driver may not expose USB control transfers. Do not replace the audio driver.
+Windows 10 version 2004 or later uses .NET 8, NAudio and WebView2. For the optional WinUSB bridge run windows\\publish.cmd in an x64 Native Tools Command Prompt with Visual Studio C++ and Windows SDK. For system controls only run dotnet publish windows/Gekka.csproj -c Release -r win-x64 --self-contained true -o dist. Keep the dist folder together. The library is under %LOCALAPPDATA%\\Gekka. WinUSB requires a compatible existing driver. A normal audio driver may not expose USB control transfers. Do not replace the audio driver.
 
 ## Verification
 

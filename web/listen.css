@@ -47,3 +47,27 @@ body[data-theme=deck].mini{
  & .device{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 body[data-theme=deck] .abListen{margin:14px 0}
+body[data-theme=deck].mini{
+ & #record{display:grid;grid-template-columns:80px minmax(0,1fr);gap:13px;align-items:center;height:98px;padding:7px 11px;margin:0 0 5px;background:linear-gradient(120deg,#202322,#111615);border:2px solid #272b29;box-shadow:inset 0 1px #454946,0 1px white;border-radius:5px;color:#faf9f5}
+ & .sleeve{height:80px;overflow:hidden;border-radius:3px;background:radial-gradient(circle,#101514 5%,#ff733a 6% 23%,#181b1a 24% 27%,transparent 28% 63%,#0a1110 64%),repeating-radial-gradient(circle,#27322e 0 1px,#121918 2px 4px)}
+ & #sleeve{width:100%;height:100%;object-fit:cover}
+ & .trackInfo{display:grid;gap:1px;min-width:0;grid-template-columns:minmax(0,1fr)}
+ & .trackLine,& .timeLine{display:flex;align-items:center;justify-content:space-between;gap:9px;font:700 10px monospace;color:#98ccb9}
+ & .trackLine{letter-spacing:.1em;color:#72ffdc}
+ & #trackState{color:#ff9766}
+ & :is(#song,#credit,#trackSource){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ & #song{font:800 18px/1.28 DM;letter-spacing:-.03em}
+ & #credit{font:550 12px DM;color:#c4cfc9}
+ & #scrub{flex:1;min-width:0;appearance:auto;accent-color:#70fcd3;cursor:pointer;padding:0;margin:0;height:18px}
+ & #scrub:disabled{cursor:default}
+ & .transport [data-key=playPause]{width:48px}
+ & #elapsed{font-size:11px}
+ & #elapsed:before{content:'SESSION';display:block;font:9px Pixel;color:#444}
+}
+body[data-theme=deck].mini{
+ & .timeLine time{width:auto;flex:none}
+ & #scrub{appearance:none;-webkit-appearance:none}
+ & #scrub::-webkit-slider-runnable-track{background:linear-gradient(90deg,#6bffd8 var(--fill,0%),#39534b var(--fill,0%));height:5px;border-radius:1px;box-shadow:none}
+ & #scrub::-webkit-slider-thumb{appearance:none;width:8px;height:13px;margin-top:-4px;background:#e5fff4;border:1px solid #83bcac;border-radius:1px;box-shadow:none}
+ & #scrub:disabled::-webkit-slider-thumb{opacity:0}
+}

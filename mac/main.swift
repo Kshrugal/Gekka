@@ -120,12 +120,13 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
     var web:WKWebView!
     let spectrum=Spectrum(),mixer=Spectrum()
     var mix:(MixRequest,Equalization)?
+    let nowPlaying=NowPlaying()
     var normalFrame:NSRect?
     var monitorUID=""
     var monitorPID:pid_t=0
     var plan:Equalization?
     var tray:NSStatusItem?
-    func applicationWillTerminate(_ notification:Notification){mixer.stop();spectrum.stop()}
+    func applicationWillTerminate(_ notification:Notification){nowPlaying.stop();mixer.stop();spectrum.stop()}
     var previous = ""
     var lastHaptic:TimeInterval = 0
     let usbQueue=DispatchQueue(label:"gekka.device")
@@ -180,6 +181,7 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
         decisionHandler(.allow)
     }
     func webViewWebContentProcessDidTerminate(_ webView:WKWebView) {
+        if normalFrame != nil {mini(false)}
         mix=nil;mixer.stop();plan=nil;monitorUID=""
         spectrum.stop()
         webView.reload()
@@ -227,7 +229,7 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
         if s.hasPrefix("mix:"),let request=try? JSONDecoder().decode(MixRequest.self,from:Data(s.dropFirst(4).utf8)){
             adjustMix(request);scan(true);return
         }
-        if s.hasPrefix("media:"){media(String(s.dropFirst(6)));return}
+        if s.hasPrefix("media:"){nowPlaying.send(String(s.dropFirst(6)));return}
         if s.hasPrefix("keys:"){configureKeys(s=="keys:on");return}
         if s.hasPrefix("mini:"){mini(s=="mini:on");return}
         if s.hasPrefix("eco:"){spectrum.eco=s=="eco:on";return}

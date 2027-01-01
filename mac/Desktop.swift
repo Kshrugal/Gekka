@@ -38,26 +38,22 @@ extension Host {
             return
         }
         if on && normalFrame==nil {
+            nowPlaying.start(web)
             normalFrame=window.frame
             window.setFrameAutosaveName("")
-            window.contentMinSize=NSSize(width:440,height:242)
+            window.contentMinSize=NSSize(width:440,height:344)
             window.styleMask.remove(.resizable)
             window.level = .floating
-            window.setFrame(NSRect(x:window.frame.minX,y:window.frame.maxY-242,width:440,height:242),display:true)
+            window.setFrame(NSRect(x:window.frame.minX,y:window.frame.maxY-344,width:440,height:344),display:true)
             window.makeKeyAndOrderFront(nil)
         }else if !on,let frame=normalFrame {
+            nowPlaying.stop()
             window.level = .normal
             window.styleMask.insert(.resizable)
             window.contentMinSize=NSSize(width:820,height:590)
             window.setFrame(frame,display:true)
             window.setFrameAutosaveName("Gekka")
             normalFrame=nil
-        }
-    }
-    func media(_ command:String){
-        guard let key=["playPause":16,"previous":18,"nextTrack":17][command] else{return}
-        for state in [0xa00,0xb00]{
-            NSEvent.otherEvent(with:.systemDefined,location:.zero,modifierFlags:NSEvent.ModifierFlags(rawValue:UInt(state)),timestamp:0,windowNumber:0,context:nil,subtype:8,data1:(key<<16)|state,data2:-1)?.cgEvent?.post(tap:.cghidEventTap)
         }
     }
     func libraryFile(_ export:Bool){
