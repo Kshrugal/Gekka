@@ -84,6 +84,7 @@ document.addEventListener('click',e=>{
 let compact=false
 function setCompact(value){
  if(compact===value||dialog.open)return
+ if(!value)unmountPlayer()
  compact=value
  document.body.classList.toggle('mini',value)
  page='Live';send(value?'mini:on':'mini:off');render()
@@ -95,6 +96,7 @@ function compactDeck(){
  main.insertAdjacentHTML('beforeend','<section class="transport">'+
  button('◀◀','previous')+button('▶ / Ⅱ','playPause','primary')+button('▶▶','nextTrack')+
  '<span id="elapsed"></span>'+button('−','minus')+button('+','increase')+button('Expand','expand')+'</section>')
+ mountPlayer()
  $('#elapsed').textContent=duration(session.seconds)
  $('.device').disabled=true
  $('#liveEQ').disabled=true
@@ -117,7 +119,7 @@ function shortcutStatus(ok){
 document.addEventListener('click',e=>{
  const k=e.target.closest('[data-key]')?.dataset.key
  if(k==='mini'||k==='expand')setCompact(!compact)
- if(['previous','playPause','nextTrack'].includes(k))send('media:'+k)
+ if(['previous','playPause','nextTrack'].includes(k))send('media:'+(k==='playPause'&&track?(track.playing?'pause':'play'):k))
  if(k==='shortcuts'){db.shortcuts=!db.shortcuts;saveEQ();settings();send(db.shortcuts?'keys:on':'keys:off')}
  if(k==='eco'){db.eco=!db.eco;saveEQ();settings();send(db.eco?'eco:on':'eco:off');animateSignal()}
 })

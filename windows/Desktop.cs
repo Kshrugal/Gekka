@@ -25,10 +25,11 @@ sealed partial class GekkaWindow {
             fullDeck=Bounds;
             TopMost=true;
             MinimumSize=Size.Empty;
-            ClientSize=new Size(452*DeviceDpi/96,254*DeviceDpi/96);
+            ClientSize=new Size(452*DeviceDpi/96,356*DeviceDpi/96);
             MaximumSize=MinimumSize=Size;
-            Show();Activate();
+            Show();Activate();mediaTimer.Start();_=RefreshMedia();
         }else if(!enabled && fullDeck is Rectangle old){
+            mediaTimer.Stop();cover=null;artKey=null;sessions=null;
             MaximumSize=Size.Empty;
             MinimumSize=new Size(860,650);
             Bounds=old;TopMost=false;fullDeck=null;
