@@ -30,6 +30,50 @@ function useEQ(c){
  s.curves[s.side]=cloneEQ(c)
  chosenBand=0;saveEQ();drawEditor()
 }
+// Session-only, with one timeline per output bank. Snapshot completed edits only.
+const histories=new WeakMap()
+function checkpoint(){
+ const s=slots()
+ if(!histories.has(s)) histories.set(s,s.curves.map(c=>({list:[JSON.stringify(c)],at:0})))
+ const timelines=histories.get(s)
+ if(eqDrag===null){
+   s.curves.forEach((c,i)=>{
+     const h=timelines[i],value=JSON.stringify(c)
+     if(h.list[h.at]===value)return
+     h.list.splice(h.at+1,Infinity,value)
+     if(h.list.length>51)h.list.shift()
+     h.at=h.list.length-1
+   })
+ }
+ const h=timelines[s.side]
+ $('[data-key=undoEQ]').disabled=h.at===0
+ $('[data-key=redoEQ]').disabled=h.at===h.list.length-1
+ return h
+}
+function stepHistory(delta){
+ if(page!=='Equalizer'||dialog.open||eqDrag!==null)return
+ const h=checkpoint()
+ if(!h.list[h.at+delta])return
+ h.at+=delta
+ chartMode='filters'
+ useEQ(JSON.parse(h.list[h.at]))
+ notify('Draft restored · '+(eqOn()?'Apply to hear changes':'EQ bypassed'))
+}
+document.addEventListener('keydown',e=>{
+ if(page!=='Equalizer'||dialog.open||e.altKey||!(e.ctrlKey||e.metaKey)||e.target.matches('input,textarea,select,[contenteditable]'))return
+ const key=e.key.toLowerCase()
+ if(key!=='z'&&key!=='y')return
+ e.preventDefault()
+ stepHistory(key==='y'||e.shiftKey?1:-1)
+})
+let graphFrame=0
+function queueGraph(){
+ if(graphFrame)return
+ graphFrame=requestAnimationFrame(()=>{
+   graphFrame=0
+   if($('#response')){eqGraph();eqLabel()}
+ })
+}
 function eqStatus(state){
  if(state==='unlinked'){
    engine='Equalizer APO needs a link.'
@@ -223,10 +267,13 @@ function eqPanel(){
  '<div class="eqBar"><div id="banks"></div>'+button('Copy A → B','copyBank')+'<strong id="eqName"></strong>'+button('Presets','eqPresets')+button('Import / export','eqText')+button('AutoEq','autoEq','outline')+'</div>'+
  '<div class="eqBar" id="recallBar"></div>'+
  '<div class="eqScreen"><canvas id="response" aria-label="Equalizer response in decibels. Drag a numbered band to edit."></canvas><div><span id="eqLegend"></span>'+button('Compare headphones','compareModels')+'</div></div>'+
- '<div class="eqBar trim"><label>Preamp <input aria-label="Preamp" type="number" min="-60" max="0" step=".1" id="trim"> dB</label>'+button('Auto trim','headroom')+'<span id="probeLabel">Drag points · double-click to add</span>'+button('Reset','resetEQ')+button('+ Band','addBand')+'</div><div id="bandList"></div></section>'
+ '<div class="eqBar trim"><label>Preamp <input aria-label="Preamp" type="number" min="-60" max="0" step=".1" id="trim"> dB</label>'+button('Auto trim','headroom')+'<span id="probeLabel">Drag points · double-click to add</span><div class="historyKeys">'+button('Undo','undoEQ')+button('Redo','redoEQ')+'</div>'+button('Reset','resetEQ')+button('+ Band','addBand')+'</div><div id="bandList"></div></section>'
 }
 function drawEditor(){
  if(!$('#response'))return
+ checkpoint()
+ $('[data-key=undoEQ]').title='Undo draft change (⌘ / Ctrl + Z)'
+ $('[data-key=redoEQ]').title='Redo draft change (⌘ / Ctrl + Shift + Z)'
  const s=slots(),c=curve()
  if(chartMode==='filters'&&eqCache.has(c.measurement)&&baseShape?.name!==catalog[c.measurement][0]){
    baseShape=measurement(eqCache.get(c.measurement).csv,c.measurement)
@@ -258,14 +305,17 @@ function drawEditor(){
    if(eqDrag!==e.pointerId)return
    c.bands[chosenBand].splice(1,2,f,g)
    const inputs=$('.picked').querySelectorAll('input');inputs[0].value=f;inputs[1].value=g
-   eqGraph();eqLabel();liveEdit()
+   queueGraph();liveEdit()
  }
  canvas.ondblclick=e=>{
    if(chartMode==='measure'||c.bands.length>=20||canvas.nearest(e.offsetX,e.offsetY)>=0)return
    const [f,g]=canvas.coords(e.offsetX,e.offsetY)
    chosenBand=c.bands.push([0,f,g,1])-1;saveEQ();drawEditor();liveEdit()
  }
- canvas.onlostpointercapture=()=>{eqDrag=null;saveEQ();liveEdit()}
+ canvas.onlostpointercapture=()=>{
+   if(!canvas.isConnected||eqDrag===null)return
+   eqDrag=null;checkpoint();saveEQ();liveEdit()
+ }
  $('#bandList').onchange=e=>{
    const el=e.target.closest('.bandRow')
    const b=Array.from(el.querySelectorAll('select,input'),v=>v.value===''?NaN:Number(v.value))
@@ -391,6 +441,8 @@ document.addEventListener('click',e=>{
  if(!el)return
  const {key,id}=el.dataset
  switch(key){
+ case 'undoEQ':stepHistory(-1);return
+ case 'redoEQ':stepHistory(1);return
  case 'setupCurve':chartMode='filters';useEQ(selected().equalization);return
  case 'auditionEQ':audition=!audition;eqLabel();return
  case 'eqPower':toggleEQ();return
