@@ -184,7 +184,10 @@ powerKey.onclick=()=>{
  else db.analyze=!db.analyze
  save()
 }
+let lastDisplay=0
 function audioFrame(rate,data){
+ if(db.eco&&performance.now()-lastDisplay<60)return
+ lastDisplay=performance.now()
  if(!listening||!rate)return
  const raw=atob(data)
  if(raw.length!==N*4)return

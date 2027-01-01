@@ -24,7 +24,7 @@ setInterval(()=>{
  if(!a||!loaded||pending||probe||dragging||document.hidden||!['Live','Monitor'].includes(page)||Date.now()<nextPoll)return
  if(!hardware){nextPoll=Date.now()+4500;request();return}
  probe={token:++serial,id:d.id,key:8,value:0,model:a.model}
- nextPoll=Date.now()+db.refresh
+ nextPoll=Date.now()+(db.eco?Math.max(db.refresh,480):db.refresh)
  send('control:'+JSON.stringify(probe))
 },80)
 function controlReply({token,state,status}){

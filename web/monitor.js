@@ -15,7 +15,7 @@ function clearMeters(){
 }
 function analyzeFrame(bytes,rate){
  const now=performance.now()
- if(frozenAt||now-lastMeter<95)return
+ if(frozenAt||now-lastMeter<(db.eco?190:95))return
  lastMeter=now
  let a=0,b=0,cross=0,l=0,r=0
  for(let i=0;i<N;i++){
@@ -30,7 +30,7 @@ function analyzeFrame(bytes,rate){
  paintMeters()
 }
 function monitorPanel(d){
- return '<section class="monitor">'+heading('Signal monitor',(d?button('Signal path','routeDetails','',d.id):'')+button('Reset peaks','resetPeak')+button('Clear history','resetHistory'))+
+ return '<section class="monitor">'+heading('Signal monitor',button('Session','sessionStats')+button(d?.mixPID?'Mixer · '+d.mixLevel+'%':'Mixer','mixer',d?.mixPID?'primary':'')+(d?button('Signal path','routeDetails','',d.id):'')+button('Reset peaks','resetPeak')+button('Clear history','resetHistory'))+
  '<div class="path">'+[['Output',d?name(d):'Disconnected'],['Playback',playback(d)],['System format',format(d||{})||'—'],[hardware?'DAC input':'Hardware stream',hardware?signalText(hardware[5]):physical(d)]].map(([k,v],i)=>'<div><small>'+k+'</small><strong '+(i===3?'id="signal"':'')+'>'+esc(v)+'</strong></div>').join('')+'</div>'+
  '<section class="display"><div id="spectrum"></div><div id="meters"></div></section>'+
  '<div class="monitorStats"><span id="captureFormat"></span><span id="crest"></span><span id="margin"></span></div>'+
@@ -108,6 +108,8 @@ document.addEventListener('click',e=>{
    db.historyFloor=db.historyFloor===-78?-54:-78
    el.textContent='−'+Math.abs(db.historyFloor)+' dB'
    saveEQ();paintHistory();break
+ case 'sessionStats':sessionDialog();break
+ case 'mixer':openMixer();break
  case 'resetPeak':maximum=[0,0];paintMeters();break
  case 'clearLog':events=[];refreshMonitor();break
  case 'resetHistory':historyFrames=[];paintHistory();break

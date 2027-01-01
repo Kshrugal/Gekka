@@ -4,6 +4,7 @@ function pulse(pattern='tick'){
 }
 const $=s=>document.querySelector(s)
 const paths={
+ mini:'M2 4h20v16H2z M11 11h8v6h-8z',
  Equalizer:'M4 6h16M4 12h16M4 18h16',
  Monitor:'M3 20V9m6 11V4m6 16v-7m6 7V6',
  Live:'M2 12h4l3-8 5 16 3-8h5',
@@ -53,6 +54,8 @@ function restore(s){
    Object.assign(db,data)
  }
  loaded=true
+ if(db.shortcuts)send("keys:on")
+ if(db.eco)send("eco:on")
  render()
  send('scan')
 }
@@ -91,8 +94,8 @@ function choose(p){
 const button=(text,key,cls='',id='')=>`<button type="button" data-key="${key}" data-id="${esc(id)}" class="${cls}">${text}</button>`
 const row=(key,name,detail,controls='')=>`<div class="row"><div class="icon">${icon(key)}</div><div class="info"><h3>${esc(name)}</h3><p>${esc(detail)}</p></div>${controls}</div>`
 const pages=['Live','Outputs','Library','Monitor','Equalizer']
-const control=(key,title)=>`<button data-key="${key}" aria-label="${title}" title="${title}">${icon(key)}<span>${key==="scan"?"Rescan":"Settings"}</span></button>`
-$('.tools').innerHTML=control('scan','Rescan outputs')+control('settings','Settings')
+const control=(key,title)=>`<button data-key="${key}" aria-label="${title}" title="${title}">${icon(key)}<span>${key==="scan"?"Rescan":key==="mini"?"Mini":"Settings"}</span></button>`
+$('.tools').innerHTML=control('mini','Floating player')+control('scan','Rescan outputs')+control('settings','Settings')
 const heading=(title,action='')=>`<div class="heading"><h2>${title}</h2>${action}</div>`
 const profileInfo=p=>[p.dac,iem(p),p.plug==='Unspecified'?'':p.plug].filter(Boolean).join('  ·  ')
 const jp=text=>'<span class="signalOnly jp" lang="ja" aria-hidden="true">'+text+'</span>'
@@ -127,7 +130,7 @@ function render(){
  checkEQRoute(d)
  if(page==='Equalizer'){main.innerHTML=eqPanel();drawEditor()}else if(page==='Live'){
    main.innerHTML=live(d)
-   assembleDeck(d)
+   assembleDeck(d);compactDeck()
    paint()
    if(focusKey)$(focusKey)?.focus({preventScroll:true})
  }else if(page==='Monitor'){
@@ -165,6 +168,10 @@ function settings(){
  (trackpad?row('Live','Trackpad haptics','On supported Mac trackpads.',button(db.haptics?'On':'Off','haptics',db.haptics?'primary':'')):'')+
  row('Live','Automatic analyzer','Analyze playback locally in Live and Monitor.',button(db.analyze?'On':'Off','analyze',db.analyze?'primary':''))+
  row('bits','Film grain','Add a fine texture to the panel.',button(db.grain?'On':'Off','grain',db.grain?'primary':''))+
+ row('Live','Efficiency mode','Reduce animation and analyzer updates.',button(db.eco?'On':'Off','eco',db.eco?'primary':''))+
+ row('bits','Global shortcuts','Ctrl + Alt / Option + G for Mini, E for EQ, A or B to apply a bank while EQ is on.',button(db.shortcuts?'On':'Off','shortcuts',db.shortcuts?'primary':''))+
+ row('Library','Library backup','Includes private notes and settings.',button('Export','backup')+button('Restore','restoreBackup'))+
+ (rollback?button('Undo restore','rollback'):'')+
  row('Live','Motion','Animate globes and transitions.',button(db.motion?'On':'Off','motion',db.motion?'primary':''))+
  '<div class="actions"><small>1–5 Views &nbsp; / &nbsp; , Settings</small>'+button('Done','cancel')+'</div>'
  const id=active()?.id

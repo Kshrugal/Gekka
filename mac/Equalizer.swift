@@ -18,7 +18,7 @@ func audioProcess(_ processID:pid_t)->AudioObjectID {
     return result
 }
 
-func busyOutputs(_ report:((AudioObjectID,String)->Void)?=nil)->Set<AudioObjectID> {
+func busyOutputs(_ report:((AudioObjectID,pid_t,String)->Void)?=nil)->Set<AudioObjectID> {
     guard #available(macOS 14.2,*) else{return []}
     func list(_ object:AudioObjectID,_ key:AudioObjectPropertySelector,_ scope:AudioObjectPropertyScope=kAudioObjectPropertyScopeGlobal)->[AudioObjectID]{
         var addr=property(object,key,scope),size:UInt32=0
@@ -34,8 +34,9 @@ func busyOutputs(_ report:((AudioObjectID,String)->Void)?=nil)->Set<AudioObjectI
         if read(process,kAudioProcessPropertyIsRunningOutput,UInt32(0))>0 {
             let devices=list(process,kAudioProcessPropertyDevices,kAudioObjectPropertyScopeOutput)
             result.formUnion(devices)
-            if let report,let name=NSRunningApplication(processIdentifier:pid)?.localizedName {
-                for id in devices {report(id,name)}
+            if let report {
+                let name=playerName(pid)
+                for id in devices {report(id,pid,name)}
             }
         }
     }
@@ -68,6 +69,7 @@ extension Host {
         resumeScope()
     }
     func applyEQ(_ settings:Equalization){
+        guard mix==nil else{eqStatus("Release the app mixer before enabling EQ.");return}
         guard validRoute(settings) else{return endEQ("Use the default output in shared mode")}
         if let filter=spectrum.filter,plan?.id==settings.id,plan?.rate==settings.rate {
             guard settings.install(filter) else{return endEQ("Invalid filter or sample rate")}

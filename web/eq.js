@@ -22,6 +22,11 @@ function slots(){
  return db.equalizers[key]??={side:0,curves:[flatEQ(),flatEQ()]}
 }
 function curve(){const s=slots();return s.curves[s.side]}
+function edited(){
+ const c=curve()
+ delete c.targetBase;delete c.targetGains
+ saveEQ()
+}
 function saveEQ(){send(JSON.stringify(db))}
 function useEQ(c){
  audition=false;clearTimeout(auditionTimer)
@@ -85,7 +90,7 @@ function eqStatus(state){
    return
  }
  if(state==='linked'){notify('Linked. Enable EQ when ready.');state='off'}
- if((state==='active'||state==='apo')&&pendingEQ?.route===eqRoute&&!flatCheck&&recallTarget().autoCurve){
+ if((state==='active'||state==='apo')&&pendingEQ?.route===eqRoute&&!pendingEQ.temporary&&!flatCheck&&recallTarget().autoCurve){
    recallTarget().autoCurve=cloneEQ(pendingEQ.draft);saveEQ()
  }
  engine=state
@@ -123,16 +128,20 @@ function eqLabel(){
  $('[data-key=commitEQ]').disabled=!dirty||!!route||engine==='starting'
  $('#eqNote').textContent=route||(engine==='waiting'?'Play audio within 15 seconds and allow system audio access.':flatCheck?'Filters bypassed · same preamp.':engine==='apo'?'APO configuration written. Verify installation on this endpoint.':engine==='starting'?'Opening audio path…':!on&&engine!=='off'?engine:dirty?'Changes pending · Apply to hear this curve.':on&&pendingEQ?'Shared stereo · '+pendingEQ.pre+' dB preamp'+(pendingEQ.pre<pendingEQ.draft.pre?' (trim protected)':''):'Preview only · enable to process shared playback.')
 }
+function eqRouteKey(d){
+ return JSON.stringify([d?.id,d?.rate,d?.channels,!!d?.owner,d?.active,d?.port,matches(selected(),d)?db.current:''])
+}
 function checkEQRoute(d){
- const key=JSON.stringify([d?.id,d?.rate,d?.channels,!!d?.owner,d?.active,d?.port,matches(selected(),d)?db.current:''])
+ const key=eqRouteKey(d)
  if(eqRoute===key)return autoStart(d)
+ if(matchSession){matchSession=null;dialog.close()}
  if(eqOn())send('eq:off')
  audition=false;clearTimeout(auditionTimer)
  eqRoute=key;baseShape=compareShape=null;chartMode='filters';chosenBand=0;engine='off';pendingEQ=null;eqDrag=null
  recallAttempted=flatCheck=false
  autoStart(d)
 }
-function pushEQ(source=curve(),flat=false){
+function pushEQ(source=curve(),flat=false,temporary=false){
  clearTimeout(auditionTimer)
  const d=active()
  if(!d||!d.rate||!d.active||d.owner||d.channels!==2)return notify('Use the default shared stereo output.')
@@ -144,7 +153,7 @@ function pushEQ(source=curve(),flat=false){
  if(!Number.isFinite(pre)||pre< -60)return notify('Reduce EQ boosts before applying.')
  flatCheck=flat
  recallAttempted=true
- pendingEQ={draft,id:d.id,pre,route:eqRoute}
+ pendingEQ={draft,temporary,id:d.id,pre,route:eqRoute}
  engine='starting';eqLabel()
  send('eq:'+JSON.stringify({id:d.id,rate:d.rate,bands:flat?[]:enabledBands(draft),pre}))
 }
@@ -155,6 +164,7 @@ function toggleEQ(){
 function quickAction(action){
  if(dialog.open)return
  if(action==='eq'){toggleEQ();return}
+ if(compact&&pages.includes(action))setCompact(false)
  if(action==='up'||action==='down'){
    if(page!=='Live')$('nav [data-key=Live]').click()
    step(action==='up'?1:-1)
@@ -266,7 +276,7 @@ function eqPanel(){
  return '<section class="eqPanel"><div class="eqTitle"><h2>Parametric EQ</h2><span id="eqBadge"></span><div id="eqNote"></div>'+button('Live edits','auditionEQ')+button('Apply','commitEQ')+button('Enable EQ','eqPower','primary')+'</div>'+
  '<div class="eqBar"><div id="banks"></div>'+button('Copy A → B','copyBank')+'<strong id="eqName"></strong>'+button('Presets','eqPresets')+button('Import / export','eqText')+button('AutoEq','autoEq','outline')+'</div>'+
  '<div class="eqBar" id="recallBar"></div>'+
- '<div class="eqScreen"><canvas id="response" aria-label="Equalizer response in decibels. Drag a numbered band to edit."></canvas><div><span id="eqLegend"></span>'+button('Compare headphones','compareModels')+'</div></div>'+
+ '<div class="eqScreen"><canvas id="response" aria-label="Equalizer response in decibels. Drag a numbered band to edit."></canvas><div><span id="eqLegend"></span>'+button('Target','targetEQ')+button('Match A/B','matchEQ')+button('Compare headphones','compareModels')+'</div></div>'+
  '<div class="eqBar trim"><label>Preamp <input aria-label="Preamp" type="number" min="-60" max="0" step=".1" id="trim"> dB</label>'+button('Auto trim','headroom')+'<span id="probeLabel">Drag points · double-click to add</span><div class="historyKeys">'+button('Undo','undoEQ')+button('Redo','redoEQ')+'</div>'+button('Reset','resetEQ')+button('+ Band','addBand')+'</div><div id="bandList"></div></section>'
 }
 function drawEditor(){
@@ -310,17 +320,17 @@ function drawEditor(){
  canvas.ondblclick=e=>{
    if(chartMode==='measure'||c.bands.length>=20||canvas.nearest(e.offsetX,e.offsetY)>=0)return
    const [f,g]=canvas.coords(e.offsetX,e.offsetY)
-   chosenBand=c.bands.push([0,f,g,1])-1;saveEQ();drawEditor();liveEdit()
+   chosenBand=c.bands.push([0,f,g,1])-1;edited();drawEditor();liveEdit()
  }
  canvas.onlostpointercapture=()=>{
    if(!canvas.isConnected||eqDrag===null)return
-   eqDrag=null;checkpoint();saveEQ();liveEdit()
+   eqDrag=null;edited();checkpoint();liveEdit()
  }
  $('#bandList').onchange=e=>{
    const el=e.target.closest('.bandRow')
    const b=Array.from(el.querySelectorAll('select,input'),v=>v.value===''?NaN:Number(v.value))
    if(validBand(b)){
-     chosenBand=+el.dataset.band;c.bands[chosenBand]=b;saveEQ();liveEdit();chartMode='filters'
+     chosenBand=+el.dataset.band;c.bands[chosenBand]=b;edited();liveEdit();chartMode='filters'
    }else notify('Check frequency, gain and Q limits.')
    drawEditor()
  }
@@ -475,7 +485,7 @@ document.addEventListener('click',e=>{
    chosenBand=curve().bands.push([0,1000,0,1])-1;break
  default:return
  }
- chartMode='filters';saveEQ();drawEditor()
+ chartMode='filters';if(['removeBand','toggleBand','addBand'].includes(key))edited();else saveEQ();drawEditor()
  if(['headroom','toggleBand','removeBand'].includes(key))liveEdit()
 })
 window.addEventListener('resize',eqGraph)
