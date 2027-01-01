@@ -20,6 +20,12 @@ Choose the default stereo output in the OS. Use shared playback in your music ap
 4. Apply sends the current bank. Live edits optionally updates processing during edits. Changing banks and loading presets require Apply. EQ A and B are separate drafts per device. Presets saves named copies. Save setup can attach a snapshot of the draft, recalled from Load setup EQ. Import / export supports text in Equalizer APO parametric format with PK, LSC or HSC and Q.
 5. Compare headphones overlays AutoEq smoothed measurements aligned at 1 kHz. The gray trace is the reference model's target. Comparisons across measurement rigs are approximate. The local catalog lists 6,033 recommended results. Six are available offline. Other selections request the model's filters and CSV from the AutoEq repository. Search runs locally. No playback samples are uploaded.
 
+### Undo and redo
+
+Undo restores the previous draft, including deleted bands, preamp changes and replaced curves. A graph drag counts as one edit. Use Command-Z on Mac or Ctrl-Z on Windows. Add Shift to redo. Text fields keep their own shortcuts.
+
+Each output has separate histories for banks A and B, up to 50 edits per bank during this session. To undo a bank copy, switch to the destination bank. Undo and Redo turn off Live edits and leave the current audio unchanged. Press Apply to hear the restored draft when EQ is active. Save a preset to keep a separate version after quitting.
+
 ### Automatic recall
 
 Select or create a setup, choose a curve and click **Auto recall**. Gekka stores a copy for that setup, or for the output if no matching setup is selected. Playback on the default shared stereo output triggers recall. A successful Apply or Live edit updates the copy. **Load saved** brings the remembered curve back into the editor. Draft changes alone do not affect automatic playback.

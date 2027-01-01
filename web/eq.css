@@ -113,3 +113,8 @@ body[data-theme=deck]{
 }
 body[data-theme=deck] .monitorStats{display:flex;justify-content:space-between;padding:10px 3px 0;font:700 12px monospace}
 body[data-theme=deck] .monitorStats .nearFull{color:#ad3708}
+body[data-theme=deck] .historyKeys{display:flex;gap:3px}
+body[data-theme=deck] .historyKeys button{padding-inline:9px}
+@media(max-width:920px){
+ body[data-theme=deck] #probeLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+}
