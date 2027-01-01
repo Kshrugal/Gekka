@@ -68,7 +68,11 @@ func playerName(_ pid:pid_t)->String {
 func devices() -> [[String:Any]] {
     let system = AudioObjectID(kAudioObjectSystemObject)
     var players=[AudioObjectID:Set<String>]()
-    let playing=busyOutputs { id,name in players[id,default:[]].insert(name) }
+    var apps=[AudioObjectID:[[String:Any]]]()
+    let playing=busyOutputs { id,pid,name in
+        players[id,default:[]].insert(name)
+        apps[id,default:[]].append(["pid":pid,"name":name])
+    }
     let ids=outputIDs()
     let current = read(system,kAudioHardwarePropertyDefaultOutputDevice,UInt32(0))
     return ids.compactMap { id -> [String:Any]? in
@@ -83,7 +87,7 @@ func devices() -> [[String:Any]] {
         guard !uid.isEmpty,!uid.hasPrefix("local.gekka.tap.") else {return nil}
         let hog=read(id,kAudioDevicePropertyHogMode,Int32(-1))
         let owner=hog>0 ? playerName(hog) : ""
-        var result:[String:Any]=["playing":playing.contains(id),"players":(players[id] ?? []).sorted(),"owner":owner,"id":uid,"name":label(id,kAudioObjectPropertyName),
+        var result:[String:Any]=["apps":apps[id] ?? [],"playing":playing.contains(id),"players":(players[id] ?? []).sorted(),"owner":owner,"id":uid,"name":label(id,kAudioObjectPropertyName),
                 "volume":volume(id),"maker":label(id,kAudioObjectPropertyManufacturer),
                 "transport":transports[transport] ?? "",
                 "rate":rate,"channels":format.mChannelsPerFrame,
@@ -103,7 +107,7 @@ final class TrackerWindow:NSWindow {
         if event.type == .leftMouseDown, let view=contentView {
             let point=event.locationInWindow
             if point.y>=view.bounds.height-32 && point.x>100 && point.x<view.bounds.width-6 {
-                if event.clickCount==2 {toggleFullScreen(nil)}
+                if event.clickCount==2 && styleMask.contains(.resizable) {toggleFullScreen(nil)}
                 else if !styleMask.contains(.fullScreen) {performDrag(with:event)}
                 return
             }
@@ -114,12 +118,14 @@ final class TrackerWindow:NSWindow {
 class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
     var window:NSWindow!
     var web:WKWebView!
-    let spectrum=Spectrum()
+    let spectrum=Spectrum(),mixer=Spectrum()
+    var mix:(MixRequest,Equalization)?
+    var normalFrame:NSRect?
     var monitorUID=""
     var monitorPID:pid_t=0
     var plan:Equalization?
     var tray:NSStatusItem?
-    func applicationWillTerminate(_ notification:Notification){spectrum.stop()}
+    func applicationWillTerminate(_ notification:Notification){mixer.stop();spectrum.stop()}
     var previous = ""
     var lastHaptic:TimeInterval = 0
     let usbQueue=DispatchQueue(label:"gekka.device")
@@ -174,13 +180,18 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
         decisionHandler(.allow)
     }
     func webViewWebContentProcessDidTerminate(_ webView:WKWebView) {
-        plan=nil;monitorUID=""
+        mix=nil;mixer.stop();plan=nil;monitorUID=""
         spectrum.stop()
         webView.reload()
     }
     func scan(_ force:Bool) {
         if let plan,!validRoute(plan){monitorUID="";endEQ("off")}
-        guard let data = try? JSONSerialization.data(withJSONObject:devices(),options:.sortedKeys),
+        if let mix,!canMix(mix.0,mix.1){clearMix("Playback changed. App attenuation released.")}
+        var list=devices()
+        if let mix,let i=list.firstIndex(where:{$0["id"] as? String==mix.0.id}){
+            list[i]["mixPID"]=mix.0.pid;list[i]["mixLevel"]=mix.0.level
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject:list,options:.sortedKeys),
               let json = String(data:data,encoding:.utf8), force || json != previous else {return}
         previous = json
         web.evaluateJavaScript("window.receive(\(json))")
@@ -213,10 +224,18 @@ class Host:NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigation
             else{endEQ("Invalid filter settings")}
             return
         }
+        if s.hasPrefix("mix:"),let request=try? JSONDecoder().decode(MixRequest.self,from:Data(s.dropFirst(4).utf8)){
+            adjustMix(request);scan(true);return
+        }
+        if s.hasPrefix("media:"){media(String(s.dropFirst(6)));return}
+        if s.hasPrefix("keys:"){configureKeys(s=="keys:on");return}
+        if s.hasPrefix("mini:"){mini(s=="mini:on");return}
+        if s.hasPrefix("eco:"){spectrum.eco=s=="eco:on";return}
+        if s.hasPrefix("library:"){libraryFile(s=="library:save");return}
         switch s {
         case "win:close":window.performClose(nil);return
         case "win:min":window.miniaturize(nil);return
-        case "win:full":window.toggleFullScreen(nil);return
+        case "win:full":if normalFrame==nil{window.toggleFullScreen(nil)};return
         case "win:drag":return
         default:break
         }

@@ -44,7 +44,7 @@ final class Spectrum {
     private(set) var filter:OpaquePointer?
     var onSignal:(()->Void)?
     var onFailure:(()->Void)?
-    var show=false
+    var show=false,eco=false
     func stop(){
         onSignal=nil
         timer?.invalidate()
@@ -58,13 +58,18 @@ final class Spectrum {
         if device != 0 { AudioHardwareDestroyAggregateDevice(device); device=0 }
         if #available(macOS 14.2,*), tap != 0 { AudioHardwareDestroyProcessTap(tap); tap=0 }
     }
-    func start(_ uid:String, web:WKWebView,eq:Equalization?=nil,probe:Bool=false,exclusivePID:pid_t=0)->Bool {
+    func start(_ uid:String, web:WKWebView,eq:Equalization?=nil,probe:Bool=false,exclusivePID:pid_t=0,mixPID:pid_t=0)->Bool {
         stop()
         guard #available(macOS 14.2,*) else{return false}
         guard let endpoint=outputIDs().first(where:{label($0,kAudioDevicePropertyDeviceUID)==uid}) else{return false}
         let owner=read(endpoint,kAudioDevicePropertyHogMode,Int32(-1))
         let desc:CATapDescription
-        if exclusivePID>0 {
+        if mixPID>0 {
+            guard owner<=0,exclusivePID==0,mixPID != getpid() else{return false}
+            let process=audioProcess(mixPID)
+            guard process != 0,read(process,kAudioProcessPropertyPID,Int32(-1))==mixPID else{return false}
+            desc=CATapDescription(processes:[process],deviceUID:uid,stream:0)
+        } else if exclusivePID>0 {
             // Only observe this owner's stream. Never add the DAC as an output or
             // fall back to a global tap when ownership changes.
             guard owner==exclusivePID,eq==nil,!probe else{return false}
@@ -111,7 +116,7 @@ final class Spectrum {
         })==noErr,
               AudioDeviceStart(device,proc)==noErr else{return false}
         var verify=exclusivePID>0 && CommandLine.arguments.contains("--check-analyzer")
-        var busy=false,last=ProcessInfo.processInfo.systemUptime
+        var sent=0.0,busy=false,last=ProcessInfo.processInfo.systemUptime
         let start=last
         timer=Timer.scheduledTimer(withTimeInterval:1/30,repeats:true){ [weak self,weak web] _ in
             guard let self,let web else{return}
@@ -127,7 +132,8 @@ final class Spectrum {
                 callback()
                 return
             }
-            guard !busy,self.show else{return}
+            guard !busy,self.show,!self.eco || now-sent>=0.06 else{return}
+            sent=now
             busy=true
             web.evaluateJavaScript("audioFrame(\(fmt.mSampleRate),'\(data.base64EncodedString())')"){_,_ in
                 busy=false

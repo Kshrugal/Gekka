@@ -8,6 +8,7 @@ sealed class Spectrum : IDisposable
     WasapiLoopbackCapture? source;
     readonly short[] ring = new short[8192];
     readonly object gate = new();
+    public void Eco(bool enabled)=>refresh.Interval=enabled?70:33;
     readonly System.Windows.Forms.Timer refresh = new() {Interval=33};
     int offset;
     bool fresh, busy;

@@ -2,6 +2,23 @@
 
 Open Live and drag the dial vertically, use the arrow keys with the dial focused, or tap − and +. USB hardware controls affect the DAC immediately. Other devices use system volume if available. Selecting an output in Gekka leaves the OS default unchanged.
 
+## Everyday controls
+
+- Choose **Floating player** beside Rescan or enable its shortcut. Drag the title bar to move the window. Expand or Escape returns to the full deck. Previous, play/pause and next send system media keys. Your current media app decides how to handle them. Volume steps control the selected output.
+- Enable **Global shortcuts** in Settings. Hold Control and Option on macOS or Ctrl and Alt on Windows. G toggles the floating player, E toggles EQ, and A or B applies that bank while shared EQ is running. Applying a bank also updates enabled automatic recall. Shortcut conflicts can prevent registration.
+- **Monitor → Session** totals reported playback time per selected output name while Gekka runs. Open streams may count silence. Reset clears the totals. No listening history is written to disk.
+- **Settings → Efficiency mode** slows the analyzer, meters, globe animation and fast DAC polling. Audio processing stays at the device rate.
+
+### App mixer
+
+Open **Monitor → Mixer** during shared playback. Windows adjusts the selected output's app sessions. Windows may remember their volume. On macOS 14.2 or later, select the default stereo output and bypass EQ. Pick one active process and reduce its slider. Gekka checks for a signal and uses a separate Core Audio tap to play that process at reduced level. This can introduce latency. The mixer does not operate on an exclusively held Mac output.
+
+Lower the device volume before releasing attenuation. Returning to 100%, releasing the app, stopping the stream, changing routes or closing Gekka can restore the original, louder signal. This feature is experimental.
+
+### Library backup
+
+Choose **Settings → Export** to save a local JSON copy of your setups, notes, DAC memories, limits, settings, EQ banks and presets. Keep it private. Choose **Restore** to review the counts before replacing the library. Only restore trusted files up to 4 MB. Bypass EQ and release app mixing first. **Undo restore** brings back the previous library during this run. Device IDs can differ across computers. Review output links and automatic recall before playback.
+
 ## Outputs and sample rates
 
 Gekka follows your default output unless you pin another one. Choose Automatic on Live or Return to automatic on Outputs to follow changes again. On supported Macs, plugging headphones into the built-in jack brings up Apple Internal DAC. Speakers have their own settings. The saved headphone association is a preference. The jack cannot identify an analog earphone model.
@@ -33,6 +50,12 @@ Select or create a setup, choose a curve and click **Auto recall**. Gekka stores
 **Bypass** stops processing for the current route. A new output, rate, setup, return from exclusive access or app restart can rearm recall. **Disable auto** forgets the automatic copy and leaves current playback alone. To prepare a supported USB model while disconnected, select its next-connection entry in the setup editor. It binds to the first unambiguous match. No gain, volume or DAC memory is applied automatically.
 
 ### Comparing a tuning
+
+With shared EQ active, open **Match A/B**. Choose the two drafts or the applied EQ against flat. Click either side to listen. Done restores the prior EQ on the same route. Comparison leaves the saved banks and recall curve alone.
+
+The estimate integrates filter power at 1,024 log-spaced frequencies from 20 Hz to 20 kHz or just below Nyquist. It includes each side’s protected preamp, then attenuates the louder reference to match the quieter one. No test sound is played. This is a pink-noise reference estimate, not a track-specific loudness measurement. Perceived loudness can still vary.
+
+**Target** shapes the current response with bass, body, presence and air controls. Each nonzero slider uses one of the 20 available bands. Load draft to preview and Apply to listen. Reopening Target adjusts the same offsets until a manual filter edit creates a new baseline. Save a preset to reuse the result.
 
 **Half gains** halves the active draft's filter gains and recalculates preamp with 1 dB of extra margin. Copy the bank first to keep the original. **Flat check** temporarily removes filters at the same preamp setting. Hit **Restore EQ** to return. This reduces volume bias but cannot guarantee equal perceived loudness. Gekka applies additional attenuation when the estimated combined boost exceeds the available headroom. If a correction sounds too strong, a milder curve or no correction can work better for your fit and preferences.
 
@@ -110,7 +133,7 @@ Windows uses .NET 8, NAudio and WebView2. For the optional WinUSB bridge run win
 
 ## Verification
 
-With Chrome, Node and Playwright available, after building run `node scripts/screenshots.cjs` for the route, EQ and UI suites. On Mac run clang -O2 tests/filter.c mac/Filter.c -o .build/filter && .build/filter for stereo processing tests. This uses simulated hardware. For the fake USB transport run clang -Idriver tests/protocol.c -o .build/test && .build/test. To monitor the physical Luna AT read-only on macOS run clang -Idriver mac/USB.c tests/watch.c -framework IOKit -framework CoreFoundation -o .build/watch && .build/watch with Gekka closed.
+With Chrome, Node and Playwright available, after building run `node scripts/screenshots.cjs` for the listening, route, EQ and UI suites. On Mac run clang -O2 tests/filter.c mac/Filter.c -o .build/filter && .build/filter for stereo processing tests. This uses simulated hardware. For the fake USB transport run clang -Idriver tests/protocol.c -o .build/test && .build/test. To monitor the physical Luna AT read-only on macOS run clang -Idriver mac/USB.c tests/watch.c -framework IOKit -framework CoreFoundation -o .build/watch && .build/watch with Gekka closed.
 
 ## Interface
 Use 1–5 for Live, Outputs, Library, Monitor and Equalizer, and comma for Settings. Drag the volume knob vertically, or focus it and use the arrow keys. Limit opens the app’s per-output volume cap. Gekka uses one interface. Saved styles are ignored when opening an older library.
@@ -124,6 +147,10 @@ Deck uses bilingual labels and rotating wireframe globes. Settings → Motion an
 ## Screenshots
 
 These views use simulated devices and test signals.
+
+### Level matching
+
+![Estimated attenuation for each EQ bank](Match.png)
 
 ### Signal path
 

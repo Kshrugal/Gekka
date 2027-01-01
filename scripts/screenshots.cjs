@@ -3,7 +3,7 @@ const {execFileSync} = require('node:child_process')
 const {createHash} = require('node:crypto')
 process.chdir(require('node:path').join(__dirname, '..'))
 
-const shots = {Preview:'preview', Equalizer:'eq', Monitor:'monitor', Comparison:'compare', Memory:'memory',SignalPath:'route'}
+const shots = {Preview:'preview', Equalizer:'eq', Monitor:'monitor', Comparison:'compare', Memory:'memory',SignalPath:'route',Mini:'mini',Match:'match'}
 const manifest = 'scripts/screenshots.sha256'
 const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
 const check = process.argv.includes('--check')
@@ -21,7 +21,7 @@ if(check){
   }
 } else {
   fs.mkdirSync('.build', {recursive:true})
-  for (const suite of ['routes','eq','ui']) execFileSync(process.execPath, ['tests/'+suite+'.cjs'], {stdio:'inherit'})
+  for (const suite of ['listen','routes','eq','ui']) execFileSync(process.execPath, ['tests/'+suite+'.cjs'], {stdio:'inherit'})
   for (const [name, file] of Object.entries(shots)) fs.copyFileSync('.build/'+file+'.png', name+'.png')
   fs.writeFileSync(manifest, digest()+'\n')
 }

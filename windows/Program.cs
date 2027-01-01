@@ -4,7 +4,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using NAudio.CoreAudioApi;
 
-sealed class GekkaWindow : Form
+sealed partial class GekkaWindow : Form
 {
     readonly WebView2 web = new() { Dock = DockStyle.Fill };
     readonly System.Windows.Forms.Timer timer = new() {Interval = 800};
@@ -94,6 +94,9 @@ sealed class GekkaWindow : Form
         }
     }
     protected override void WndProc(ref Message m){
+        if(m.Msg==0x312 && (int)m.WParam is >=500 and <504){
+            _=web.ExecuteScriptAsync($"shortcut('{actions[(int)m.WParam-500]}')");return;
+        }
         base.WndProc(ref m);
         if(m.Msg!=0x84 || savedBounds!=null)return;
         var pos=PointToClient(Cursor.Position);
@@ -139,7 +142,16 @@ sealed class GekkaWindow : Form
                     if (new Uri(e.Source)!=home) return;
                     var s = e.TryGetWebMessageAsString();
                     try {
-                        if(s.StartsWith("eq:")){
+                        if(s.StartsWith("media:")){
+                            byte key=s switch {"media:previous"=>0xb1,"media:nextTrack"=>0xb0,_=>(byte)0xb3};
+                            keybd_event(key,0,0,0);keybd_event(key,0,2,0);
+                        }
+                        else if(s.StartsWith("mini:"))Mini(s=="mini:on");
+                        else if(s.StartsWith("keys:"))KeysEnabled(s=="keys:on");
+                        else if(s.StartsWith("eco:"))spectrum.Eco(s=="eco:on");
+                        else if(s.StartsWith("library:"))await LibraryFile(s=="library:save",file);
+                        else if(s.StartsWith("mix:"))await Mix(s[4..]);
+                        else if(s.StartsWith("eq:")){
                             var status=s=="eq:link"?Equalizer.Link():Equalizer.Set(s[3..]);
                             if(status=="apo"||status=="off")applied=status=="apo";
                             await web.ExecuteScriptAsync($"eqStatus({JsonSerializer.Serialize(status)})");
@@ -147,7 +159,7 @@ sealed class GekkaWindow : Form
                         else if(s.StartsWith("scope:"))await spectrum.Start(s[6..]);
                         else if(s=="win:close")Close();
                         else if(s=="win:min")WindowState=FormWindowState.Minimized;
-                        else if(s=="win:full")ToggleFullScreen();
+                        else if(s=="win:full" && fullDeck==null)ToggleFullScreen();
                         else if(s=="win:drag" && savedBounds==null) {
                             ReleaseCapture();
                             SendMessage(Handle,0xA1,(IntPtr)2,IntPtr.Zero);

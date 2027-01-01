@@ -9,7 +9,7 @@ function animateSignal(){
  clearTimeout(globeTimer)
  if(page!=='Live'||document.hidden)return
  const paths=[...document.querySelectorAll('.meridians')]
- if(!paths.length)return
+ if(!paths.length||compact)return
  const running=db.motion&&!reduceMotion.matches
  const pi=Math.PI
  function frame(){
@@ -24,7 +24,7 @@ function animateSignal(){
      }
      path.setAttribute('d',lines)
    })
-   if(running)globeTimer=setTimeout(frame,42)
+   if(running)globeTimer=setTimeout(frame,db.eco?100:42)
  }
  frame()
 }

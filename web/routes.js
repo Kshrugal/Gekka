@@ -119,6 +119,7 @@ document.addEventListener('click',e=>{
  }
  if(key==='halfEQ'){
    const c=cloneEQ(curve())
+   delete c.targetBase;delete c.targetGains
    for(const b of c.bands)b[2]=Math.round(b[2]*5)/10
    c.name=c.name.replace(/ · ½$/,'')+' · ½'
    c.pre=Math.max(-60,trimFor(c,eqRate())-1)

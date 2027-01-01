@@ -10,6 +10,10 @@ Load an AutoEq profile, adjust the curve and choose **Auto recall** to use it wh
 
 ![Parametric EQ with the AFUL Performer 7 profile loaded](Equalizer.png)
 
+Use **Match A/B** to compare two tunings at estimated equal levels. The floating player keeps transport controls and the spectrum above other windows.
+
+![Floating player with transport, spectrum and volume](Mini.png)
+
 ## Build
 
 - **macOS** — Install Apple's Command Line Tools, then run `./build.sh && open Gekka.app`. EQ and the analyzer require macOS 14.2 or later and system audio recording access.
