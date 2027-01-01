@@ -171,7 +171,8 @@ function mountScope(d){
    if(listening)stopScope()
    scopeState(!db.analyze?'OFF':d?.owner?'EXCLUSIVE':'IDLE')
  }else if(!listening&&scope.dataset.state!=='UNAVAILABLE'){
-   resetMeters()
+   // A same-route restart must respect Hold. Route changes reset it above.
+   if(!frozenAt)resetMeters()
    listening=d.id
    scopeState('WAITING')
    timeout=setTimeout(()=>clearScope('NO SIGNAL'),1800)
