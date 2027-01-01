@@ -77,7 +77,7 @@ Choose Compare filters, assign two distinct filters, then choose Blind test. Pla
 
 The history uses fresh FFT levels for each time slice. Switch the floor from −54 to −78 dB to reveal quieter details. Hold and hover to inspect the approximate time, band center and level. The capture strip shows sample rate, peak relative to RMS and remaining sample peak headroom. These readings reflect sampled frames and can miss peaks between them.
 
-Monitor shows the system stream and any available DAC readback. Automatic analysis supplies sampled peak, maximum, RMS and stereo correlation readings with a 30-second frequency history. Peak values come from sampled PCM windows and can miss short transients. Hold freezes readings and history while playback analysis continues. The separate output log keeps the latest 40 output or format changes in memory. No analyzer measurements persist after quitting.
+Monitor shows the system stream and any available DAC readback. Automatic analysis supplies sampled peak, maximum, RMS and stereo correlation readings with a 30-second frequency history. Peak values come from sampled PCM windows and can miss short transients. Hold freezes readings and history across pauses on the same stream. Select Resume to follow playback again. Changing outputs, formats or exclusive players clears the held view. The separate output log keeps the latest 40 output or format changes in memory. No analyzer measurements persist after quitting.
 
 ## Compatibility
 
